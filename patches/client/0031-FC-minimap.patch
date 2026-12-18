@@ -17,7 +17,7 @@ Content-Transfer-Encoding: 8bit
  3 files changed, 30 insertions(+), 10 deletions(-)
 
 diff --git a/core/src/mindustry/graphics/MinimapRenderer.java b/core/src/mindustry/graphics/MinimapRenderer.java
-index ce0d3f95b54097c55a660d746c607c1ae73393cc..76351c5f2f30bdf59bd9f72d9269f8e799ca1e92 100644
+index fefc585b3725bf1855174861e8740cff6b984034..c87184cd25ad64023d7b9d55157b64b304c466bf 100644
 --- a/core/src/mindustry/graphics/MinimapRenderer.java
 +++ b/core/src/mindustry/graphics/MinimapRenderer.java
 @@ -166,7 +166,7 @@ public class MinimapRenderer{

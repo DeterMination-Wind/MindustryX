@@ -8,10 +8,10 @@ Subject: [PATCH] HC: AdsorptionSystem
  1 file changed, 1 insertion(+)
 
 diff --git a/core/src/mindustry/ui/fragments/PlacementFragment.java b/core/src/mindustry/ui/fragments/PlacementFragment.java
-index 5e78d6fa28e851e8a59fd4574890ad05e1423d5d..a1c564223cfef857d68f1a341db4c367fdf4465b 100644
+index 90dacd0f7c2d8e476c22fb1b4767aa017fbb2526..d9d39faf9753db2274e9394e9716ee8f41302a0c 100644
 --- a/core/src/mindustry/ui/fragments/PlacementFragment.java
 +++ b/core/src/mindustry/ui/fragments/PlacementFragment.java
-@@ -843,6 +843,7 @@ public class PlacementFragment{
+@@ -850,6 +850,7 @@ public class PlacementFragment{
                      if(!control.input.commandMode && gridUpdate(control.input)){
                          rebuildCategory.run();
                      }

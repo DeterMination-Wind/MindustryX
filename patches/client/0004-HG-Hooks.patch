@@ -11,10 +11,10 @@ Subject: [PATCH] HG: Hooks
  4 files changed, 7 insertions(+)
 
 diff --git a/core/src/mindustry/ClientLauncher.java b/core/src/mindustry/ClientLauncher.java
-index c1cfe2406f5c5c6bad747ce866a5f178f02a90b3..ec993d3e6f8026dcc58cdc6cc943d8c792494bf5 100644
+index 640b126e40c655b702694c47060dcbaee6c162e1..d8139df46a96e3eb7527e63f5db9f98faffba384 100644
 --- a/core/src/mindustry/ClientLauncher.java
 +++ b/core/src/mindustry/ClientLauncher.java
-@@ -192,6 +192,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
+@@ -180,6 +180,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
          add(ui = new UI());
          add(netServer = new NetServer());
          add(netClient = new NetClient());
@@ -23,10 +23,10 @@ index c1cfe2406f5c5c6bad747ce866a5f178f02a90b3..ec993d3e6f8026dcc58cdc6cc943d8c7
          assets.load(schematics);
  
 diff --git a/core/src/mindustry/Vars.java b/core/src/mindustry/Vars.java
-index 83cf4ac7fdb1274cccd0a28af17a70e685ae5686..163e05c298205cf76d0c20390f90d043c75aaf8c 100644
+index c47f98144bcb528c12176d33b4ddf6e2dcb4188f..14bea386e2487d847858a73b63aaf607b2251666 100644
 --- a/core/src/mindustry/Vars.java
 +++ b/core/src/mindustry/Vars.java
-@@ -307,6 +307,7 @@ public class Vars implements Loadable{
+@@ -309,6 +309,7 @@ public class Vars implements Loadable{
      }
  
      public static void init(){
@@ -35,10 +35,10 @@ index 83cf4ac7fdb1274cccd0a28af17a70e685ae5686..163e05c298205cf76d0c20390f90d043
  
          if(loadLocales){
 diff --git a/core/src/mindustry/core/NetClient.java b/core/src/mindustry/core/NetClient.java
-index 4c14732485f08d0fdebd9c945c0cbb87863f4fdf..ad8cb42c3af354a45ebd210533ee6b532aba143e 100644
+index b208ac04a889352f3a60c8f93a2869cbfdb045dd..a458479282395d0521a511480d0be59c7d191938 100644
 --- a/core/src/mindustry/core/NetClient.java
 +++ b/core/src/mindustry/core/NetClient.java
-@@ -236,6 +236,8 @@ public class NetClient implements ApplicationListener{
+@@ -307,6 +307,8 @@ public class NetClient implements ApplicationListener{
  
      @Remote(targets = Loc.server, variants = Variant.both)
      public static void sendMessage(String message, @Nullable String unformatted, @Nullable Player playersender){
@@ -47,7 +47,7 @@ index 4c14732485f08d0fdebd9c945c0cbb87863f4fdf..ad8cb42c3af354a45ebd210533ee6b53
          if(Vars.ui != null){
              Vars.ui.chatfrag.addMessage(message);
              Sounds.uiChat.play();
-@@ -253,6 +255,8 @@ public class NetClient implements ApplicationListener{
+@@ -324,6 +326,8 @@ public class NetClient implements ApplicationListener{
      //equivalent to above method but there's no sender and no console log
      @Remote(called = Loc.server, targets = Loc.server)
      public static void sendMessage(String message){
@@ -57,10 +57,10 @@ index 4c14732485f08d0fdebd9c945c0cbb87863f4fdf..ad8cb42c3af354a45ebd210533ee6b53
              Vars.ui.chatfrag.addMessage(message);
              Sounds.uiChat.play();
 diff --git a/server/src/mindustry/server/ServerLauncher.java b/server/src/mindustry/server/ServerLauncher.java
-index d8737fc5e1f449c7b0d093e6c2de3b9722952481..0f23c39ad937d6ead6e3657eb57a0c725ec84b56 100644
+index 72a752867629b711eaada59620983ec43364dba0..92bf28930ba9d5bb0fc85956202f9ff21c756001 100644
 --- a/server/src/mindustry/server/ServerLauncher.java
 +++ b/server/src/mindustry/server/ServerLauncher.java
-@@ -76,6 +76,7 @@ public class ServerLauncher implements ApplicationListener{
+@@ -77,6 +77,7 @@ public class ServerLauncher implements ApplicationListener{
          Core.app.addListener(netServer = new NetServer());
          Core.app.addListener(new ServerControl(args));
          Core.app.addListener(new ApplicationListener(){public void update(){ asyncCore.end(); }});

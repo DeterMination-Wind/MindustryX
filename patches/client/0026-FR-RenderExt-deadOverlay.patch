@@ -10,10 +10,10 @@ Subject: [PATCH] FR(RenderExt) deadOverlay
  3 files changed, 13 insertions(+), 10 deletions(-)
 
 diff --git a/core/src/mindustry/graphics/OverlayRenderer.java b/core/src/mindustry/graphics/OverlayRenderer.java
-index 0795b6a38f43c33ae3fae877f1ae54dd79ea0949..2033e20b8e66a248530f64be11995341e917687e 100644
+index 8485423ac3471b446624788ac41be65496f3e204..19f29357461af9cc72589673794f81dfda57a814 100644
 --- a/core/src/mindustry/graphics/OverlayRenderer.java
 +++ b/core/src/mindustry/graphics/OverlayRenderer.java
-@@ -79,7 +79,7 @@ public class OverlayRenderer{
+@@ -80,7 +80,7 @@ public class OverlayRenderer{
              input.drawOtherBuildPlans();
          }
  
@@ -22,7 +22,7 @@ index 0795b6a38f43c33ae3fae877f1ae54dd79ea0949..2033e20b8e66a248530f64be11995341
  
          if(player.isBuilder()){
              input.drawBuildPlans();
-@@ -156,10 +156,10 @@ public class OverlayRenderer{
+@@ -157,10 +157,10 @@ public class OverlayRenderer{
              tile.drawConfigure();
          }
  
@@ -36,10 +36,10 @@ index 0795b6a38f43c33ae3fae877f1ae54dd79ea0949..2033e20b8e66a248530f64be11995341
          buildFade = Mathf.lerpDelta(buildFade, input.isPlacing() || input.isUsingSchematic() ? 1f : 0f, 0.06f);
  
 diff --git a/core/src/mindustry/input/DesktopInput.java b/core/src/mindustry/input/DesktopInput.java
-index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4bab7d44b 100644
+index b732a03240a7f935ff435db272336f01d8e64d9a..541a0f9c8baf44ce9ed8595901c706a44dc5d8bf 100644
 --- a/core/src/mindustry/input/DesktopInput.java
 +++ b/core/src/mindustry/input/DesktopInput.java
-@@ -491,6 +491,7 @@ public class DesktopInput extends InputHandler{
+@@ -504,6 +504,7 @@ public class DesktopInput extends InputHandler{
              cursorType = SystemCursor.arrow;
              if(!locked){
                  pollInputNoPlayer();
@@ -47,7 +47,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              }
          }else{
              pollInputPlayer();
-@@ -575,7 +576,7 @@ public class DesktopInput extends InputHandler{
+@@ -588,7 +589,7 @@ public class DesktopInput extends InputHandler{
          int rawCursorX = World.toTile(Core.input.mouseWorld().x), rawCursorY = World.toTile(Core.input.mouseWorld().y);
  
          //automatically pause building if the current build queue is empty
@@ -56,7 +56,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              isBuilding = false;
              buildWasAutoPaused = true;
          }
-@@ -592,7 +593,7 @@ public class DesktopInput extends InputHandler{
+@@ -605,7 +606,7 @@ public class DesktopInput extends InputHandler{
              schematicY += shiftY;
          }
  
@@ -65,7 +65,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              player.unit().mineTile = null;
          }
  
-@@ -666,7 +667,7 @@ public class DesktopInput extends InputHandler{
+@@ -683,7 +684,7 @@ public class DesktopInput extends InputHandler{
              lastLineY = cursorY;
          }
  
@@ -74,7 +74,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              BuildPlan plan = getPlan(cursorX, cursorY);
  
              if(plan != null && !movedPlan){
-@@ -686,7 +687,7 @@ public class DesktopInput extends InputHandler{
+@@ -703,7 +704,7 @@ public class DesktopInput extends InputHandler{
              if(Core.input.keyDown(Binding.breakBlock)){
                  mode = none;
              }else if(!selectPlans.isEmpty()){
@@ -83,7 +83,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
                  movedPlan = true;
              }else if(isPlacing()){
                  selectX = cursorX;
-@@ -708,7 +709,7 @@ public class DesktopInput extends InputHandler{
+@@ -725,7 +726,7 @@ public class DesktopInput extends InputHandler{
                  commandRectY = input.mouseWorldY();
              }else if(!checkConfigTap() && selected != null && !tryRepairDerelict(selected)){
                  //only begin shooting if there's no cursor event
@@ -92,7 +92,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
                      && !(tryStopMine(selected) || (!settings.getBool("doubletapmine") || selected == prevSelected && Time.timeSinceMillis(selectMillis) < 500) && tryBeginMine(selected)) && !Core.scene.hasKeyboard()){
                      player.shooting = shouldShoot;
                  }
-@@ -733,7 +734,7 @@ public class DesktopInput extends InputHandler{
+@@ -750,7 +751,7 @@ public class DesktopInput extends InputHandler{
              schemY = rawCursorY;
          }
  
@@ -101,7 +101,7 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              var plan = getPlan(cursorX, cursorY);
              if(plan != null && plan.breaking){
                  player.unit().plans().remove(plan);
-@@ -757,7 +758,7 @@ public class DesktopInput extends InputHandler{
+@@ -774,7 +775,7 @@ public class DesktopInput extends InputHandler{
              schemY = -1;
          }
  
@@ -111,10 +111,10 @@ index 108e30dbbc0b5746ba91409e34c682e2df2ac438..4f4b1db1c130f265107bf6bcd6ba5ac4
              if(mode == placing && block != null){ //touch up while placing, place everything in selection
                  if(input.keyDown(Binding.boost)){
 diff --git a/core/src/mindustry/input/InputHandler.java b/core/src/mindustry/input/InputHandler.java
-index b0c77e01a610ee97c8ebf4a6872778dfca36c9cb..70ba21909215a03ebfa8e74f8a176b6419d60407 100644
+index 8047d4354bdbf1cce941f9bf96bca52857038d01..1ba7256ebde565e11895c73fa82afd64a1caadb1 100644
 --- a/core/src/mindustry/input/InputHandler.java
 +++ b/core/src/mindustry/input/InputHandler.java
-@@ -2275,6 +2275,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
+@@ -2282,6 +2282,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
      }
  
      public boolean canShoot(){
@@ -122,7 +122,7 @@ index b0c77e01a610ee97c8ebf4a6872778dfca36c9cb..70ba21909215a03ebfa8e74f8a176b64
          return block == null && !onConfigurable() && !isDroppingItem() && !player.unit().activelyBuilding() &&
          !(player.unit() instanceof Mechc && player.unit().isFlying()) && !player.unit().mining() && !commandMode;
      }
-@@ -2324,6 +2325,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
+@@ -2331,6 +2332,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
      }
  
      public void rebuildArea(int x1, int y1, int x2, int y2){

@@ -14,7 +14,7 @@ Content-Transfer-Encoding: 8bit
  1 file changed, 20 insertions(+)
 
 diff --git a/core/src/mindustry/ui/dialogs/SchematicsDialog.java b/core/src/mindustry/ui/dialogs/SchematicsDialog.java
-index 46bb189c37fadcefc2add429e80e885dd7901657..7461de72cceff9d4e97e59959157c8b2894fcd3f 100644
+index 759b1619f31e9ca4de155a8eed107758ae91b74f..d420a21b61c9faddbd3116bba3eb19aefd86fd19 100644
 --- a/core/src/mindustry/ui/dialogs/SchematicsDialog.java
 +++ b/core/src/mindustry/ui/dialogs/SchematicsDialog.java
 @@ -24,6 +24,8 @@ import mindustry.input.*;
@@ -26,7 +26,7 @@ index 46bb189c37fadcefc2add429e80e885dd7901657..7461de72cceff9d4e97e59959157c8b2
  import mindustry.world.blocks.production.*;
  import mindustry.world.meta.*;
  import mindustryX.features.*;
-@@ -950,6 +952,24 @@ public class SchematicsDialog extends BaseDialog{
+@@ -972,6 +974,24 @@ public class SchematicsDialog extends BaseDialog{
                      }
                  }
              }).pad(6).row();

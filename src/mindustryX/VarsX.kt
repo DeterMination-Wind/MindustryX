@@ -9,6 +9,8 @@ import arc.util.serialization.Jval
 import mindustry.Vars
 import mindustryX.bundles.UiTextBundle
 import mindustryX.bundles.UiTextBundleEn
+import mindustryX.bundles.UiTextBundleRu
+import mindustryX.bundles.UiTextBundleVi
 import mindustryX.features.SettingsV2.CheckPref
 import mindustryX.features.SettingsV2.SliderPref
 import mindustryX.features.UIExt.i
@@ -28,6 +30,9 @@ object VarsX {
     var isLoader: Boolean = System.getProperty("mdtx.loader", "0") == "1"
 
     @JvmField
+    val isSdl3: Boolean = runCatching { Class.forName("org.lwjgl.sdl.SDL") }.isSuccess
+
+    @JvmField
     val bundle: UiTextBundle
 
     init {
@@ -43,10 +48,11 @@ object VarsX {
         devVersion = version.endsWith("-dev")
 
         val locale = Core.bundle?.locale ?: Locale.getDefault()
-        bundle = if (locale.language.equals(Locale.CHINESE.language, ignoreCase = true)) {
-            UiTextBundle.Zh
-        } else {
-            UiTextBundleEn
+        bundle = when {
+            locale.language.equals(Locale.CHINESE.language, ignoreCase = true) -> UiTextBundle.Zh
+            locale.language.equals("vi", ignoreCase = true) -> UiTextBundleVi
+            locale.language.equals("ru", ignoreCase = true) -> UiTextBundleRu
+            else -> UiTextBundleEn
         }
     }
 
@@ -75,9 +81,6 @@ object VarsX {
 
     @JvmField
     val noPlayerHitBox = CheckPref("noPlayerHitBox")
-
-    @JvmField
-    val githubMirror = CheckPref("githubMirror")
 
     @JvmField
     val itemSelectionHeight = SliderPref("gameUI.itemSelectionHeight", 4, 4, 12) { bundle.itemSelectionHeight(it) }.apply {

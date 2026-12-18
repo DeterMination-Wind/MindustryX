@@ -9,15 +9,15 @@ Subject: [PATCH] FC: Allow to persist KeyCode.unset.
  2 files changed, 6 insertions(+), 5 deletions(-)
 
 diff --git a/arc-core/src/arc/input/KeyBind.java b/arc-core/src/arc/input/KeyBind.java
-index fe2570133e9560a855e72b2bdbe15d207bdc7eb2..e62d626a07bd61ada7fee19547355f5ee36cc7b9 100644
+index 2bb062b1202b97a66d6a1178c577d1260a8e5aa7..df18e6ffe09a1260932c550742d9093fd7293f1e 100644
 --- a/arc-core/src/arc/input/KeyBind.java
 +++ b/arc-core/src/arc/input/KeyBind.java
 @@ -69,12 +69,12 @@ public class KeyBind{
          Axis loaded;
          String name = settingsKey();
          if(settings.getBool(name + "-single", true)){
--            KeyCode key = KeyCode.byOrdinal(settings.getInt(name + "-key", KeyCode.unset.ordinal()));
--            loaded = key == KeyCode.unset ? null : new Axis(key);
+-            int ordinal = settings.getInt(name + "-key", -1);
+-            loaded = ordinal < 0 ? null : new Axis(KeyCode.byOrdinal(ordinal));
 +            KeyCode key = KeyCode.byOrdinal(settings.getInt(name + "-key", KeyCode.useDefault.ordinal()));
 +            loaded = key == KeyCode.useDefault ? null : new Axis(key);
          }else{

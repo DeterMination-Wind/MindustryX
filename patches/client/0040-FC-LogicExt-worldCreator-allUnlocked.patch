@@ -17,7 +17,7 @@ Content-Transfer-Encoding: 8bit
  6 files changed, 30 insertions(+), 8 deletions(-)
 
 diff --git a/core/src/mindustry/ctype/UnlockableContent.java b/core/src/mindustry/ctype/UnlockableContent.java
-index 380fd844426820615fd6d2f88899d2f5ec20ac2a..caf6a100865d862a4d75ccf55741f45b6efe6935 100644
+index d68b4e1ad12d1ebbea82ba2bc2e5692bde5fa8db..ebd2c3210aa59982b57834808781206d149d2985 100644
 --- a/core/src/mindustry/ctype/UnlockableContent.java
 +++ b/core/src/mindustry/ctype/UnlockableContent.java
 @@ -18,6 +18,7 @@ import mindustry.mod.*;
@@ -28,7 +28,7 @@ index 380fd844426820615fd6d2f88899d2f5ec20ac2a..caf6a100865d862a4d75ccf55741f45b
  
  import static mindustry.Vars.*;
  
-@@ -259,7 +260,7 @@ public abstract class UnlockableContent extends MappableContent{
+@@ -267,7 +268,7 @@ public abstract class UnlockableContent extends MappableContent{
      }
  
      public boolean unlockedNowHost(){
@@ -37,7 +37,7 @@ index 380fd844426820615fd6d2f88899d2f5ec20ac2a..caf6a100865d862a4d75ccf55741f45b
      }
  
      /** @return in multiplayer, whether this is unlocked for the host player, otherwise, whether it is unlocked for the local player (same as unlocked()) */
-@@ -271,7 +272,7 @@ public abstract class UnlockableContent extends MappableContent{
+@@ -279,7 +280,7 @@ public abstract class UnlockableContent extends MappableContent{
  
      /** @return whether this content is unlocked, or the player is in a custom (non-campaign) game. */
      public boolean unlockedNow(){
@@ -47,10 +47,10 @@ index 380fd844426820615fd6d2f88899d2f5ec20ac2a..caf6a100865d862a4d75ccf55741f45b
  
      public boolean unlocked(){
 diff --git a/core/src/mindustry/ui/dialogs/DatabaseDialog.java b/core/src/mindustry/ui/dialogs/DatabaseDialog.java
-index 078026a393a19b36a66577a962f5984310375570..f30455ff9b1d2095e9ccdfcc053ed45f9394f72f 100644
+index 64c276c653197c99833610808b3f3f196dd5fcc5..b5da7a2ecf6e3f1defcaa40e8e3a722144dafb42 100644
 --- a/core/src/mindustry/ui/dialogs/DatabaseDialog.java
 +++ b/core/src/mindustry/ui/dialogs/DatabaseDialog.java
-@@ -51,6 +51,11 @@ public class DatabaseDialog extends BaseDialog{
+@@ -52,6 +52,11 @@ public class DatabaseDialog extends BaseDialog{
          });
          onResize(this::rebuild);
  
@@ -62,7 +62,7 @@ index 078026a393a19b36a66577a962f5984310375570..f30455ff9b1d2095e9ccdfcc053ed45f
          all.margin(20).marginTop(0f).marginRight(30f);
  
          cont.top();
-@@ -132,7 +137,7 @@ public class DatabaseDialog extends BaseDialog{
+@@ -133,7 +138,7 @@ public class DatabaseDialog extends BaseDialog{
              for(int j = 0; j < categoryContents.size; j++){
                  String tagName = categoryContents.orderedKeys().get(j);
                  Seq<UnlockableContent> array = categoryContents.get(tagName).select(u ->
@@ -71,7 +71,7 @@ index 078026a393a19b36a66577a962f5984310375570..f30455ff9b1d2095e9ccdfcc053ed45f
                  (tab == Planets.sun || u.allDatabaseTabs || u.databaseTabs.contains(tab)) &&
                  (text.isEmpty() || u.localizedName.toLowerCase(Locale.ROOT).contains(text))).as();
                  if(array.isEmpty()) continue;
-@@ -239,6 +244,6 @@ public class DatabaseDialog extends BaseDialog{
+@@ -241,6 +246,6 @@ public class DatabaseDialog extends BaseDialog{
      }
  
      boolean unlocked(UnlockableContent content){
@@ -80,7 +80,7 @@ index 078026a393a19b36a66577a962f5984310375570..f30455ff9b1d2095e9ccdfcc053ed45f
      }
  }
 diff --git a/core/src/mindustry/ui/fragments/PlacementFragment.java b/core/src/mindustry/ui/fragments/PlacementFragment.java
-index 2564649423f3306dfaaf539dd1021527e65a5a8e..0ba08a4cd621a0081db6487527a98cbab785de4d 100644
+index aa9b96af93d5f70a1ac0771516a017b699d0e7d5..e053ffdc22c9036b87dafba6a7b5770bb217ec47 100644
 --- a/core/src/mindustry/ui/fragments/PlacementFragment.java
 +++ b/core/src/mindustry/ui/fragments/PlacementFragment.java
 @@ -27,8 +27,10 @@ import mindustry.input.*;
@@ -113,7 +113,7 @@ index 2564649423f3306dfaaf539dd1021527e65a5a8e..0ba08a4cd621a0081db6487527a98cba
                          if(index++ % rowWidth == 0){
                              blockTable.row();
                          }
-@@ -760,7 +767,7 @@ public class PlacementFragment{
+@@ -777,7 +784,7 @@ public class PlacementFragment{
      }
  
      boolean unlocked(Block block){
@@ -123,10 +123,10 @@ index 2564649423f3306dfaaf539dd1021527e65a5a8e..0ba08a4cd621a0081db6487527a98cba
      }
  
 diff --git a/core/src/mindustry/world/Block.java b/core/src/mindustry/world/Block.java
-index 0bedbb38372ca190e9a25ca2fff3d884979db1fc..ecd38c53c1e395caffa3cc62e7ba105dc5bc457e 100644
+index adc6bae120e57474c9ddb2e4079a25290c3f976c..a1c78b23837a9be77b1f81a5f4e3bc5f24cab15c 100644
 --- a/core/src/mindustry/world/Block.java
 +++ b/core/src/mindustry/world/Block.java
-@@ -1009,11 +1009,11 @@ public class Block extends UnlockableContent implements Senseable{
+@@ -1040,11 +1040,11 @@ public class Block extends UnlockableContent implements Senseable{
      }
  
      public boolean isVisible(){
@@ -141,7 +141,7 @@ index 0bedbb38372ca190e9a25ca2fff3d884979db1fc..ecd38c53c1e395caffa3cc62e7ba105d
  
      @Override
 diff --git a/core/src/mindustry/world/Build.java b/core/src/mindustry/world/Build.java
-index d883b6c00bb2beba1d3f957168bd65d85cd4f9a1..c0951480531268e91a50065552b1e06b51395760 100644
+index 7036ba204fb24d19716ba6bf8b0a9a87ee567484..053cbaf9aad0b90503a21a0c06f4472e64258641 100644
 --- a/core/src/mindustry/world/Build.java
 +++ b/core/src/mindustry/world/Build.java
 @@ -15,6 +15,7 @@ import mindustry.gen.*;
@@ -165,7 +165,7 @@ index d883b6c00bb2beba1d3f957168bd65d85cd4f9a1..c0951480531268e91a50065552b1e06b
          //the wave team can build whatever they want as long as it's visible - banned blocks are not applicable
          if(type == null || (!state.rules.editor && (checkVisible && (!type.environmentBuildable() || (!type.isPlaceable() && !(state.rules.waves && team == state.rules.waveTeam && type.isVisible())))))){
              return false;
-@@ -313,6 +320,7 @@ public class Build{
+@@ -316,6 +323,7 @@ public class Build{
      /** @return whether the tile at this position is breakable by this team */
      public static boolean validBreak(Team team, int x, int y){
          Tile tile = world.tile(x, y);

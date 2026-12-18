@@ -4,25 +4,16 @@ Date: Thu, 3 Aug 2023 12:20:38 +0800
 Subject: [PATCH] H.API: add LogicAssembledEvent
 
 ---
- core/src/mindustry/logic/LParser.java                 |  4 +++-
+ core/src/mindustry/logic/LParser.java                 |  2 +-
  core/src/mindustry/logic/LStatements.java             | 11 +++++++++++
  core/src/mindustry/world/blocks/logic/LogicBlock.java |  3 +++
- 3 files changed, 17 insertions(+), 1 deletion(-)
+ 3 files changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/core/src/mindustry/logic/LParser.java b/core/src/mindustry/logic/LParser.java
-index f77b8d15a54b3b79142d9815d131ac1906e6710e..8bbbc4ce1155b0b5b7d01776e6ab8c2c19237f66 100644
+index 1b78a90e851ba0a81e2ea45bfd689a1f054cbc63..2db31110c4548d55078a5c0f867ac22f131b353c 100644
 --- a/core/src/mindustry/logic/LParser.java
 +++ b/core/src/mindustry/logic/LParser.java
-@@ -5,6 +5,8 @@ import arc.util.*;
- import mindustry.gen.*;
- import mindustry.logic.LStatements.*;
- 
-+import java.util.*;
-+
- public class LParser{
-     private static final String[] tokens = new String[16];
-     private static final int maxJumps = 500;
-@@ -170,7 +172,7 @@ public class LParser{
+@@ -212,7 +212,7 @@ public class LParser{
                          }
                      }else{
                          //unparseable statement
@@ -32,10 +23,10 @@ index f77b8d15a54b3b79142d9815d131ac1906e6710e..8bbbc4ce1155b0b5b7d01776e6ab8c2c
                  }
                  line ++;
 diff --git a/core/src/mindustry/logic/LStatements.java b/core/src/mindustry/logic/LStatements.java
-index a99df8281fa90167fe9ec81fa0dfbe852d95c477..230e99ae5c1acc2896da7ed2cd72cc2e0d4dfb09 100644
+index 575a6c9bc46aa42d9ade3a6ed05fe83e06c437b8..7274b9a783669fcb5b9f084f71725ece51ba9619 100644
 --- a/core/src/mindustry/logic/LStatements.java
 +++ b/core/src/mindustry/logic/LStatements.java
-@@ -20,6 +20,7 @@ import mindustry.type.*;
+@@ -23,6 +23,7 @@ import mindustry.type.*;
  import mindustry.ui.*;
  import mindustry.world.*;
  import mindustry.world.meta.*;
@@ -43,7 +34,7 @@ index a99df8281fa90167fe9ec81fa0dfbe852d95c477..230e99ae5c1acc2896da7ed2cd72cc2e
  
  import static mindustry.Vars.*;
  import static mindustry.logic.LCanvas.*;
-@@ -45,6 +46,16 @@ public class LStatements{
+@@ -48,6 +49,16 @@ public class LStatements{
  
      @RegisterStatement("noop")
      public static class InvalidStatement extends LStatement{
@@ -61,7 +52,7 @@ index a99df8281fa90167fe9ec81fa0dfbe852d95c477..230e99ae5c1acc2896da7ed2cd72cc2e
          @Override
          public void build(Table table){
 diff --git a/core/src/mindustry/world/blocks/logic/LogicBlock.java b/core/src/mindustry/world/blocks/logic/LogicBlock.java
-index 12921ce8e5b1f9ea6e04104e66a1b8a888e2dbb0..af2acd00025fac4821ad043003245033ddd534b9 100644
+index 9d96fb3c68b83f347d4e2b144e72eb138bcf7dc8..f1f0429095103411a4db97bd80600161dd8a1596 100644
 --- a/core/src/mindustry/world/blocks/logic/LogicBlock.java
 +++ b/core/src/mindustry/world/blocks/logic/LogicBlock.java
 @@ -27,6 +27,7 @@ import mindustry.world.*;
@@ -72,7 +63,7 @@ index 12921ce8e5b1f9ea6e04104e66a1b8a888e2dbb0..af2acd00025fac4821ad043003245033
  
  import java.io.*;
  import java.util.zip.*;
-@@ -423,6 +424,8 @@ public class LogicBlock extends Block{
+@@ -425,6 +426,8 @@ public class LogicBlock extends Block{
                      asm.putConst("@thisx", World.conv(x));
                      asm.putConst("@thisy", World.conv(y));
  

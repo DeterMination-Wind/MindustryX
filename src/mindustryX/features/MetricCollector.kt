@@ -111,6 +111,7 @@ object MetricCollector {
     private fun getModCause(e: Throwable): LoadedMod? {
         if (e is ModRelatedException) return e.mod
         e.cause?.let { getModCause(it) }?.let { return it }
+        e.suppressed.firstNotNullOfOrNull { getModCause(it) }?.let { return it }
         return CrashHandler.getModCause(e)
     }
 
@@ -133,7 +134,7 @@ object MetricCollector {
                 put("state", Vars.state?.state?.toString())
                 put("currentMod", Vars.content?.transformName("")?.removeSuffix("-"))
                 put("mapName", Vars.state?.map?.name())
-                put("patches", Vars.state?.patcher?.patches?.size ?: 0)
+                put("patches", Vars.state?.data?.patches?.size ?: 0)
             })
             likelyCause?.let {
                 put("likelyCause", it)

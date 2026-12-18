@@ -4,18 +4,18 @@ Date: Sun, 18 Feb 2024 15:57:51 +0800
 Subject: [PATCH] FR: ARC drawPlace and drawSelect
 
 ---
- .../world/blocks/ConstructBlock.java          | 42 ++++++++++++++++++-
- .../world/blocks/defense/ForceProjector.java  |  2 +
- .../world/blocks/defense/MendProjector.java   |  5 ++-
- .../blocks/defense/OverdriveProjector.java    |  5 +++
- .../world/blocks/defense/turrets/Turret.java  | 19 +++++++++
- .../world/blocks/production/BeamDrill.java    | 12 ++----
- .../world/blocks/production/Drill.java        | 23 ++++++----
+ .../world/blocks/ConstructBlock.java          |  7 ++++--
+ .../world/blocks/defense/ForceProjector.java  |  2 ++
+ .../world/blocks/defense/MendProjector.java   |  5 +++-
+ .../blocks/defense/OverdriveProjector.java    |  5 ++++
+ .../world/blocks/defense/turrets/Turret.java  |  8 +++++++
+ .../world/blocks/production/BeamDrill.java    | 12 ++++------
+ .../world/blocks/production/Drill.java        | 23 +++++++++++++------
  .../world/blocks/storage/CoreBlock.java       |  1 +
- 8 files changed, 91 insertions(+), 18 deletions(-)
+ 8 files changed, 45 insertions(+), 18 deletions(-)
 
 diff --git a/core/src/mindustry/world/blocks/ConstructBlock.java b/core/src/mindustry/world/blocks/ConstructBlock.java
-index 711d6c971c9d4df19203d42449a95adf895c30bf..b93cf1e7b4309789953d91bb29e1f707d060a9d3 100644
+index 0ef333e870eebe26ee345a02be06fa064e800096..8a3f089751b6607d7e40d0e837943d8ae21ff1dc 100644
 --- a/core/src/mindustry/world/blocks/ConstructBlock.java
 +++ b/core/src/mindustry/world/blocks/ConstructBlock.java
 @@ -3,14 +3,17 @@ package mindustry.world.blocks;
@@ -36,15 +36,7 @@ index 711d6c971c9d4df19203d42449a95adf895c30bf..b93cf1e7b4309789953d91bb29e1f707
  import mindustry.entities.*;
  import mindustry.entities.units.*;
  import mindustry.game.EventType.*;
-@@ -23,6 +26,7 @@ import mindustry.world.*;
- import mindustry.world.blocks.environment.*;
- import mindustry.world.blocks.storage.CoreBlock.*;
- import mindustry.world.modules.*;
-+import mindustryX.features.func.*;
- 
- import java.util.*;
- 
-@@ -132,7 +136,7 @@ public class ConstructBlock extends Block{
+@@ -132,7 +135,7 @@ public class ConstructBlock extends Block{
      static float calcPitch(boolean up){
          if(Time.timeSinceMillis(lastTime) < 16 * 30){
              lastTime = Time.millis();
@@ -53,48 +45,7 @@ index 711d6c971c9d4df19203d42449a95adf895c30bf..b93cf1e7b4309789953d91bb29e1f707
              if(pitchSeq > 30){
                  pitchSeq = 0;
              }
-@@ -179,6 +183,40 @@ public class ConstructBlock extends Block{
-         private @Nullable float[] totalAccumulator;
-         private @Nullable int[] itemsLeft;
- 
-+        @Override
-+        public void drawSelect(){
-+            if(team.core() == null){
-+                return;
-+            }
-+
-+            // BlockUnit之上
-+            Draw.z(Layer.flyingUnit + 0.1f);
-+
-+            float scl = block.size / 4f;
-+            float buildHitSize = hitSize();
-+
-+            // 显示建造进度
-+            var pos = Tmp.v1.set(this).add(0, buildHitSize / 2f);//顶部
-+            FuncX.drawText(pos, Strings.fixed(progress * 100, 2) + "%", scl, Pal.accent, Align.bottom);
-+
-+            // 显示物品需求
-+            StringBuilder requirements = new StringBuilder();
-+            for(int i = 0; i < current.requirements.length; i++){
-+                ItemStack stack = current.requirements[i];
-+                float consumeAmount = state.rules.buildCostMultiplier * stack.amount;
-+                int coreAmount = team.core().items.get(stack.item);
-+
-+                int investItem = (int)(progress * consumeAmount);
-+                int needItem = (int)(consumeAmount) - investItem;
-+                boolean hasItem = coreAmount >= needItem;
-+
-+                if(i != 0) requirements.append('\n');
-+                requirements.append(stack.item.emoji()).append(hasItem ? "[#ffd37f]" : "[#e55454]").append(investItem).append("/").append(needItem).append("/").append(UI.formatAmount(coreAmount)).append("[]");
-+            }
-+            pos.set(this).add(-buildHitSize / 2f, -buildHitSize / 2f);//左下角
-+            FuncX.drawText(pos, requirements.toString(), scl, Color.white, Align.topLeft);
-+        }
-+
-         @Override
-         public String getDisplayName(){
-             return Core.bundle.format("block.constructing", current.localizedName);
-@@ -268,7 +306,7 @@ public class ConstructBlock extends Block{
+@@ -268,7 +271,7 @@ public class ConstructBlock extends Block{
  
                      Draw.rect(region, x, y, current.rotate && (noOverrides || current.regionRotated2 == i || current.regionRotated1 == i) ? rotdeg() + current.visualRotationOffset : 0);
                      Draw.flush();
@@ -104,7 +55,7 @@ index 711d6c971c9d4df19203d42449a95adf895c30bf..b93cf1e7b4309789953d91bb29e1f707
  
                  Draw.color();
 diff --git a/core/src/mindustry/world/blocks/defense/ForceProjector.java b/core/src/mindustry/world/blocks/defense/ForceProjector.java
-index 6156ad9b240199dc05361ab73027b7f07010003e..b9f9b4262151e7f3c89a5db139f056d8324ef0a3 100644
+index d2faa7ad364cc1e560eea28412a9dce9579a4e37..840e0bb8c13aa34d53ba5f54892e44c7451388b6 100644
 --- a/core/src/mindustry/world/blocks/defense/ForceProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/ForceProjector.java
 @@ -2,6 +2,7 @@ package mindustry.world.blocks.defense;
@@ -115,7 +66,7 @@ index 6156ad9b240199dc05361ab73027b7f07010003e..b9f9b4262151e7f3c89a5db139f056d8
  import arc.func.*;
  import arc.graphics.*;
  import arc.graphics.g2d.*;
-@@ -164,6 +165,7 @@ public class ForceProjector extends Block{
+@@ -165,6 +166,7 @@ public class ForceProjector extends Block{
          Draw.color(player.team().color);
          Lines.stroke(1f);
          Lines.poly(x * tilesize + offset, y * tilesize + offset, sides, radius, shieldRotation);
@@ -124,7 +75,7 @@ index 6156ad9b240199dc05361ab73027b7f07010003e..b9f9b4262151e7f3c89a5db139f056d8
      }
  
 diff --git a/core/src/mindustry/world/blocks/defense/MendProjector.java b/core/src/mindustry/world/blocks/defense/MendProjector.java
-index 46e1b5355fbbbf41df537d63ab63f2c45128e7d6..e412d3addf2bd09a5137e3009e85d42d5a1e275b 100644
+index ea33db2196fb3fd261bae1d5fe29768e78c29cb7..93cc61b4a1e2a4814d3197aaf4789712ec525ade 100644
 --- a/core/src/mindustry/world/blocks/defense/MendProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/MendProjector.java
 @@ -1,5 +1,6 @@
@@ -143,7 +94,7 @@ index 46e1b5355fbbbf41df537d63ab63f2c45128e7d6..e412d3addf2bd09a5137e3009e85d42d
      public @Load("@-top") TextureRegion topRegion;
      public float reload = 250f;
      public float range = 60f;
-@@ -86,7 +87,9 @@ public class MendProjector extends Block{
+@@ -87,7 +88,9 @@ public class MendProjector extends Block{
          super.drawPlace(x, y, rotation, valid);
  
          Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, range, baseColor);
@@ -154,7 +105,7 @@ index 46e1b5355fbbbf41df537d63ab63f2c45128e7d6..e412d3addf2bd09a5137e3009e85d42d
      }
  
 diff --git a/core/src/mindustry/world/blocks/defense/OverdriveProjector.java b/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
-index 5f4eb21f4ea982fd93f07b7664fa53ea07dbb3fc..e076156c361f30de83a1547f1a48b24510bdc65a 100644
+index 098e6c9ce61c19459b264505f562350d76a90ee7..c5efaa8a67ec99bdc2ca69d9fedb63c32870b5ae 100644
 --- a/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
 @@ -62,6 +62,11 @@ public class OverdriveProjector extends Block{
@@ -170,7 +121,7 @@ index 5f4eb21f4ea982fd93f07b7664fa53ea07dbb3fc..e076156c361f30de83a1547f1a48b245
          indexer.eachBlock(player.team(), x * tilesize + offset, y * tilesize + offset, range, other -> other.block.canOverdrive, other -> Drawf.selected(other, Tmp.c1.set(baseColor).a(Mathf.absin(4f, 1f))));
      }
 diff --git a/core/src/mindustry/world/blocks/defense/turrets/Turret.java b/core/src/mindustry/world/blocks/defense/turrets/Turret.java
-index 23cd7de6da67c3066ed36e2ffb0166f60fab4609..de990558688c082316121f1215ff95919ecd4727 100644
+index 74dbd7598312a8252ceafbed63699681832dde4a..db333f0ddbf66c99deebd6abad4e262942b8111e 100644
 --- a/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 +++ b/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 @@ -31,6 +31,7 @@ import mindustry.world.*;
@@ -181,7 +132,7 @@ index 23cd7de6da67c3066ed36e2ffb0166f60fab4609..de990558688c082316121f1215ff9591
  
  import static mindustry.Vars.*;
  
-@@ -253,6 +254,13 @@ public class Turret extends ReloadTurret{
+@@ -259,6 +260,13 @@ public class Turret extends ReloadTurret{
          if(drawMinRange){
              Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, minRange, Pal.placing);
          }
@@ -195,26 +146,8 @@ index 23cd7de6da67c3066ed36e2ffb0166f60fab4609..de990558688c082316121f1215ff9591
      }
  
      public static abstract class AmmoEntry{
-@@ -481,6 +489,17 @@ public class Turret extends ReloadTurret{
-             if(drawMinRange){
-                 Drawf.dashCircle(x, y, minRange(), team.color);
-             }
-+
-+            //ARC: show shoot target line
-+            if(ArcBuilds.blockWeaponTargetLine && !targetPos.isZero() && dst(targetPos) < range * 5){
-+                Lines.stroke(1f);
-+                Lines.dashLine(x, y, targetPos.x, targetPos.y, (int)(Mathf.len(targetPos.x - x, targetPos.y - y) / 8));
-+                Lines.dashCircle(targetPos.x, targetPos.y, 8);
-+                Draw.reset();
-+            }
-+            if(mindustryX.VarsX.arcTurretShowAmmoRange.get()){
-+                ArcBuilds.turretSelectDraw(this);
-+            }
-         }
- 
-         @Override
 diff --git a/core/src/mindustry/world/blocks/production/BeamDrill.java b/core/src/mindustry/world/blocks/production/BeamDrill.java
-index bb51ed0bf3c0a3e5bd06ad4e40662c509d7fad63..ed314b2555f966b1be7b6f7614e6eb630f90ca1f 100644
+index 839b23a763a157631db88137c2fc59e54e112abd..4e5018ffc79fbdf2f7d5b4e10acfae10e258ad2c 100644
 --- a/core/src/mindustry/world/blocks/production/BeamDrill.java
 +++ b/core/src/mindustry/world/blocks/production/BeamDrill.java
 @@ -180,14 +180,10 @@ public class BeamDrill extends Block{
@@ -237,7 +170,7 @@ index bb51ed0bf3c0a3e5bd06ad4e40662c509d7fad63..ed314b2555f966b1be7b6f7614e6eb63
              drawPlaceText(Core.bundle.get("bar.drilltierreq"), x, y, false);
          }
 diff --git a/core/src/mindustry/world/blocks/production/Drill.java b/core/src/mindustry/world/blocks/production/Drill.java
-index 55c523bc651db449f51b1864aff33103d9ee0d73..6c9533ad625544becf6c31c24b81fb4b9125423c 100644
+index 060fe7e067d6b60b59e40e9b140983010b5eaed7..409bf59efb6e32df64b609bfaf91ebc61ece31c6 100644
 --- a/core/src/mindustry/world/blocks/production/Drill.java
 +++ b/core/src/mindustry/world/blocks/production/Drill.java
 @@ -147,12 +147,13 @@ public class Drill extends Block{
@@ -285,10 +218,10 @@ index 55c523bc651db449f51b1864aff33103d9ee0d73..6c9533ad625544becf6c31c24b81fb4b
          returnItem = null;
          returnCount = 0;
 diff --git a/core/src/mindustry/world/blocks/storage/CoreBlock.java b/core/src/mindustry/world/blocks/storage/CoreBlock.java
-index 5adb03cb6fbcaad2a85e6a6f6b37d44640175cdc..b61d90b72b593e19b28ac610d8c33ad6efe0f803 100644
+index 515a52e4553b55b5dd1f5d93f133d1eac6b356ce..00907c37e865e35de74e430ea6082f1f09043ab3 100644
 --- a/core/src/mindustry/world/blocks/storage/CoreBlock.java
 +++ b/core/src/mindustry/world/blocks/storage/CoreBlock.java
-@@ -100,6 +100,7 @@ public class CoreBlock extends StorageBlock{
+@@ -103,6 +103,7 @@ public class CoreBlock extends StorageBlock{
          player.set(core);
  
          if(!net.client()){

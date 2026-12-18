@@ -8,10 +8,10 @@ Subject: [PATCH] FR(RenderExt) unitHide
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/core/src/mindustry/input/InputHandler.java b/core/src/mindustry/input/InputHandler.java
-index 63fade86d111e807e461885bb5325f6a30c25e70..b0c77e01a610ee97c8ebf4a6872778dfca36c9cb 100644
+index bfacbe41733b5c13a980bae7cacf6508c363f3fb..8047d4354bdbf1cce941f9bf96bca52857038d01 100644
 --- a/core/src/mindustry/input/InputHandler.java
 +++ b/core/src/mindustry/input/InputHandler.java
-@@ -42,6 +42,7 @@ import mindustry.world.blocks.distribution.*;
+@@ -41,6 +41,7 @@ import mindustry.world.blocks.distribution.*;
  import mindustry.world.blocks.payloads.*;
  import mindustry.world.blocks.storage.*;
  import mindustry.world.meta.*;
@@ -19,7 +19,7 @@ index 63fade86d111e807e461885bb5325f6a30c25e70..b0c77e01a610ee97c8ebf4a6872778df
  
  import java.util.*;
  
-@@ -2156,7 +2157,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
+@@ -2161,7 +2162,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
  
      public @Nullable Unit selectedUnit(){
          Unit unit = Units.closest(player.team(), Core.input.mouseWorld().x, Core.input.mouseWorld().y, 40f, u -> u.isAI() && u.playerControllable());

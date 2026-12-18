@@ -68,7 +68,7 @@ index 2ecc5c547cac9927f196d598d50669647d4b113b..ec9108d5df71963ee24b90a88ad5ef25
          }else{
              return keyboard.isTapped(axis.min) ? -1 : keyboard.isTapped(axis.max) ? 1 : 0;
 diff --git a/arc-core/src/arc/input/KeyBind.java b/arc-core/src/arc/input/KeyBind.java
-index e62d626a07bd61ada7fee19547355f5ee36cc7b9..e37199540fdc1538dafadc03ba4f927d60928d37 100644
+index df18e6ffe09a1260932c550742d9093fd7293f1e..d1c41535707bc9474d7d6586e0e0ce296ee7ab2d 100644
 --- a/arc-core/src/arc/input/KeyBind.java
 +++ b/arc-core/src/arc/input/KeyBind.java
 @@ -3,10 +3,15 @@ package arc.input;
@@ -125,7 +125,7 @@ index e62d626a07bd61ada7fee19547355f5ee36cc7b9..e37199540fdc1538dafadc03ba4f927d
              }else{
                  value = new Axis(((Axis)defaultValue).min, ((Axis)defaultValue).max);
              }
-@@ -103,7 +112,7 @@ public class KeyBind{
+@@ -107,7 +116,7 @@ public class KeyBind{
      public boolean isDefault(){
          if(defaultValue instanceof Axis){
              if(((Axis)defaultValue).min == null){
@@ -134,8 +134,8 @@ index e62d626a07bd61ada7fee19547355f5ee36cc7b9..e37199540fdc1538dafadc03ba4f927d
              }else{
                  return ((Axis)defaultValue).max == value.max && ((Axis)defaultValue).min == value.min;
              }
-@@ -112,21 +121,37 @@ public class KeyBind{
-         }
+@@ -120,21 +129,37 @@ public class KeyBind{
+         return value.key == KeyCode.unset;
      }
  
 +    public static int modifierBit(KeyCode key){
@@ -173,7 +173,7 @@ index e62d626a07bd61ada7fee19547355f5ee36cc7b9..e37199540fdc1538dafadc03ba4f927d
          }
  
          /** Constructor for keyboards/mice, or multiple buttons on a controller. */
-@@ -134,6 +159,29 @@ public class KeyBind{
+@@ -142,6 +167,29 @@ public class KeyBind{
              this.min = min;
              this.max = max;
              this.key = null;
@@ -203,7 +203,7 @@ index e62d626a07bd61ada7fee19547355f5ee36cc7b9..e37199540fdc1538dafadc03ba4f927d
          }
  
          @Override
-@@ -142,7 +190,7 @@ public class KeyBind{
+@@ -150,7 +198,7 @@ public class KeyBind{
              if(o == null || getClass() != o.getClass()) return false;
  
              Axis axis = (Axis)o;

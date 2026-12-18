@@ -9,18 +9,18 @@ Subject: [PATCH] H MetricCollector.handleException
  2 files changed, 26 insertions(+), 4 deletions(-)
 
 diff --git a/core/src/mindustry/mod/Mods.java b/core/src/mindustry/mod/Mods.java
-index 2ba8da887b6019584c17676eb9022f7793cdb4c1..09842da7c600635663b254a4931e34604464b1d7 100644
+index 5839deeaf2de3b1394cf976c5cd6146ad512a74f..f39cb9fd3e0cc16bac25fb0ebe9db978d0fb471c 100644
 --- a/core/src/mindustry/mod/Mods.java
 +++ b/core/src/mindustry/mod/Mods.java
-@@ -23,6 +23,7 @@ import mindustry.graphics.MultiPacker.*;
- import mindustry.mod.ContentParser.*;
+@@ -25,6 +25,7 @@ import mindustry.mod.ContentParser.*;
+ import mindustry.mod.data.*;
  import mindustry.type.*;
  import mindustry.ui.*;
 +import mindustryX.features.MetricCollector.*;
  
  import java.io.*;
  import java.util.*;
-@@ -309,10 +310,15 @@ public class Mods implements Loadable{
+@@ -321,10 +322,15 @@ public class Mods implements Loadable{
          for(Seq<Content> arr : content.getContentMap()){
              arr.each(c -> {
                  if(c instanceof UnlockableContent u && c.minfo.mod != null){
@@ -41,7 +41,7 @@ index 2ba8da887b6019584c17676eb9022f7793cdb4c1..09842da7c600635663b254a4931e3460
                  }
              });
 diff --git a/core/src/mindustry/net/CrashHandler.java b/core/src/mindustry/net/CrashHandler.java
-index 16e0456c23a999db056f7645ce25dfa737653b34..ec89d0e1330573cb3e7dddad9881b018e9e62351 100644
+index 23dbeabe91f085a11942f411dc6feb0b695cdd0c..0be0bfd858a167bc58af1a78149b86f97097ab6d 100644
 --- a/core/src/mindustry/net/CrashHandler.java
 +++ b/core/src/mindustry/net/CrashHandler.java
 @@ -9,6 +9,7 @@ import arc.util.io.*;

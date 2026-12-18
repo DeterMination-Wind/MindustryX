@@ -11,10 +11,10 @@ Subject: [PATCH] FS: Add icons.properties,bundles,block_colors.png to server
  3 files changed, 14 insertions(+), 15 deletions(-)
 
 diff --git a/core/src/mindustry/net/Administration.java b/core/src/mindustry/net/Administration.java
-index d61b69cc47dd5b9b05cbf274178f1b6986ba237d..8f8a24afc781a587ee2dc0ca041da29b54d02306 100644
+index 03c1fcb8c3e5af3a04afcb99a7d952ec07ee61b4..ff6aad4c6c68e8aa0223440b1e68e77a6aa73967 100644
 --- a/core/src/mindustry/net/Administration.java
 +++ b/core/src/mindustry/net/Administration.java
-@@ -514,6 +514,7 @@ public class Administration{
+@@ -534,6 +534,7 @@ public class Administration{
          serverName = new Config("name", "The server name as displayed on clients.", "Server", "servername"),
          desc = new Config("desc", "The server description, displayed under the name. Max 100 characters.", "off"),
          port = new Config("port", "The port to host on.", Vars.port),
@@ -60,7 +60,7 @@ index 6085c24c1882c38982af03174166fa7c5fcc668e..06aee37661f7f8ed0c04ff0fc16d7990
      exclude("META-INF/kotlin*.kotlin_module")
  
 diff --git a/server/src/mindustry/server/ServerLauncher.java b/server/src/mindustry/server/ServerLauncher.java
-index 0f23c39ad937d6ead6e3657eb57a0c725ec84b56..c4a926ed2a8f6dacfc8f8787f75130247ef507dc 100644
+index 92bf28930ba9d5bb0fc85956202f9ff21c756001..88c0da0abf4bd6a48c8773a7d70e1391c6fae264 100644
 --- a/server/src/mindustry/server/ServerLauncher.java
 +++ b/server/src/mindustry/server/ServerLauncher.java
 @@ -41,7 +41,7 @@ public class ServerLauncher implements ApplicationListener{

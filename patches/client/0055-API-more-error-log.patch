@@ -10,10 +10,10 @@ Subject: [PATCH] API: more error log
  3 files changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/core/src/mindustry/core/Control.java b/core/src/mindustry/core/Control.java
-index 9a6c297685923b4cca631c0be8a580590591c97e..8b93499957c02c77182f82c12a43949edb6ba1d9 100644
+index bb8cd8e8e873bcaa800fe1ec267872c69bc75b6c..680c658e8f183dc5e3fe16ae560a925afb5b4f7c 100644
 --- a/core/src/mindustry/core/Control.java
 +++ b/core/src/mindustry/core/Control.java
-@@ -677,6 +677,7 @@ public class Control implements ApplicationListener, Loadable{
+@@ -682,6 +682,7 @@ public class Control implements ApplicationListener, Loadable{
          try{
              assets.update();
          }catch(Exception ignored){
@@ -22,7 +22,7 @@ index 9a6c297685923b4cca631c0be8a580590591c97e..8b93499957c02c77182f82c12a43949e
  
          input.updateState();
 diff --git a/core/src/mindustry/core/World.java b/core/src/mindustry/core/World.java
-index 5eae5a4ea89c825a22f7d4b140a9e72cb5a2ab34..4b4578e09a2a3b17c07073032cf6423d348550fc 100644
+index b9585ecd2dd3504cb6ae7ba701b9e7ab4fd71be9..e073f328e351c6afe9aa721e41ac25b848521178 100644
 --- a/core/src/mindustry/core/World.java
 +++ b/core/src/mindustry/core/World.java
 @@ -238,6 +238,7 @@ public class World{

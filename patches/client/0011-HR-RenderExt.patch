@@ -4,13 +4,14 @@ Date: Tue, 26 Mar 2024 19:22:00 +0800
 Subject: [PATCH] HR: RenderExt
 
 ---
- core/src/mindustry/core/Renderer.java          | 3 ++-
- core/src/mindustry/graphics/BlockRenderer.java | 3 ++-
- core/src/mindustry/input/InputHandler.java     | 5 +++++
- 3 files changed, 9 insertions(+), 2 deletions(-)
+ core/src/mindustry/core/Renderer.java            | 3 ++-
+ core/src/mindustry/graphics/BlockRenderer.java   | 4 ++++
+ core/src/mindustry/graphics/OverlayRenderer.java | 3 ++-
+ core/src/mindustry/input/InputHandler.java       | 5 +++++
+ 4 files changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/core/src/mindustry/core/Renderer.java b/core/src/mindustry/core/Renderer.java
-index a96899173e75f51a23729c06e20839e7915f738c..e6e407293c928d3392bc8eb46ae7b7ef544dbab9 100644
+index f5a96394bf587d9284cadcb116e50b04bddc4138..6a5ce2a23f6e9ac4ca9f87a4c5fe3c9e8320aa3a 100644
 --- a/core/src/mindustry/core/Renderer.java
 +++ b/core/src/mindustry/core/Renderer.java
 @@ -20,6 +20,7 @@ import mindustry.graphics.g3d.*;
@@ -21,17 +22,17 @@ index a96899173e75f51a23729c06e20839e7915f738c..e6e407293c928d3392bc8eb46ae7b7ef
  
  import static arc.Core.*;
  import static mindustry.Vars.*;
-@@ -414,7 +415,7 @@ public class Renderer implements ApplicationListener{
+@@ -430,7 +431,7 @@ public class Renderer implements ApplicationListener{
          Events.fire(Trigger.drawOver);
          blocks.drawBlocks();
  
 -        Groups.draw.draw(Drawc::draw);
 +        Groups.draw.draw(RenderExt::onGroupDraw);
  
-         if(drawDebugHitboxes){
+         if(settings.getBool("drawhitboxes")){
              DebugCollisionRenderer.draw();
 diff --git a/core/src/mindustry/graphics/BlockRenderer.java b/core/src/mindustry/graphics/BlockRenderer.java
-index cce0e782176aecc3836e61e035035d22fb5bc379..40637b1e4efcd8359869f2c15bb86c638303bca1 100644
+index e645413bd928ebab24464ce5f6c1674ed27401da..f27e4b5e2c22b69967f73f9b4fa940c643804d76 100644
 --- a/core/src/mindustry/graphics/BlockRenderer.java
 +++ b/core/src/mindustry/graphics/BlockRenderer.java
 @@ -19,6 +19,7 @@ import mindustry.world.*;
@@ -40,22 +41,51 @@ index cce0e782176aecc3836e61e035035d22fb5bc379..40637b1e4efcd8359869f2c15bb86c63
  import mindustry.world.blocks.power.*;
 +import mindustryX.features.*;
  
- import static arc.Core.*;
- import static mindustry.Vars.*;
-@@ -479,7 +480,7 @@ public class BlockRenderer{
+ import java.util.*;
  
-             //comment wasVisible part for hiding?
+@@ -725,6 +726,7 @@ public class BlockRenderer{
              if(block != Blocks.air && (visible || build.wasVisible)){
--                block.drawBase(tile);
-+                RenderExt.onBlockDraw(tile, block, build);
+                 SpriteBatch.totalDrawCalls = 0;
+                 block.drawBase(tile);
++                RenderExt.drawBlockOverlays(tile, block, build);
                  Draw.reset();
                  Draw.z(Layer.block);
  
+@@ -805,6 +807,8 @@ public class BlockRenderer{
+             boolean visible = !build.inFogTo(pteam);
+ 
+             if(visible || build.wasVisible){
++                RenderExt.drawBlockOverlays(build.tile, build.block, build);
++
+                 if(visible){
+                     build.visibleFlags |= (1L << pteam.id);
+                     if(!build.wasVisible){
+diff --git a/core/src/mindustry/graphics/OverlayRenderer.java b/core/src/mindustry/graphics/OverlayRenderer.java
+index fc78befd4ceaaf8a21c9876c0c9bc353ce10a017..8485423ac3471b446624788ac41be65496f3e204 100644
+--- a/core/src/mindustry/graphics/OverlayRenderer.java
++++ b/core/src/mindustry/graphics/OverlayRenderer.java
+@@ -17,6 +17,7 @@ import mindustry.gen.*;
+ import mindustry.input.*;
+ import mindustry.world.*;
+ import mindustry.world.blocks.storage.CoreBlock.*;
++import mindustryX.features.*;
+ 
+ import static mindustry.Vars.*;
+ 
+@@ -217,7 +218,7 @@ public class OverlayRenderer{
+             Building build = world.buildWorld(vec.x, vec.y);
+ 
+             if(build != null && build.team == player.team()){
+-                build.drawSelect();
++                RenderExt.onDrawSelect(build);
+                 if(!build.enabled && build.block.drawDisabled){
+                    build.drawDisabled();
+                 }
 diff --git a/core/src/mindustry/input/InputHandler.java b/core/src/mindustry/input/InputHandler.java
-index 226370ab0bbe2ea3260da8f401749af44e150e7c..63fade86d111e807e461885bb5325f6a30c25e70 100644
+index e907cc1d275e231a6a4a7b76dbbf802eb33ea7c7..bfacbe41733b5c13a980bae7cacf6508c363f3fb 100644
 --- a/core/src/mindustry/input/InputHandler.java
 +++ b/core/src/mindustry/input/InputHandler.java
-@@ -355,6 +355,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
+@@ -361,6 +361,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
                          ai.group = null;
                      }
  

@@ -8,18 +8,18 @@ Subject: [PATCH] F: Mod.mainX
  1 file changed, 9 insertions(+)
 
 diff --git a/core/src/mindustry/mod/Mods.java b/core/src/mindustry/mod/Mods.java
-index 09842da7c600635663b254a4931e34604464b1d7..10846edecde2693d824481b646cc9f3f12e70307 100644
+index f39cb9fd3e0cc16bac25fb0ebe9db978d0fb471c..799c6468b79c78ceeb027141006bafb0b6fb2030 100644
 --- a/core/src/mindustry/mod/Mods.java
 +++ b/core/src/mindustry/mod/Mods.java
-@@ -23,6 +23,7 @@ import mindustry.graphics.MultiPacker.*;
- import mindustry.mod.ContentParser.*;
+@@ -25,6 +25,7 @@ import mindustry.mod.ContentParser.*;
+ import mindustry.mod.data.*;
  import mindustry.type.*;
  import mindustry.ui.*;
 +import mindustryX.*;
  import mindustryX.features.MetricCollector.*;
  
  import java.io.*;
-@@ -1145,6 +1146,11 @@ public class Mods implements Loadable{
+@@ -1130,6 +1131,11 @@ public class Mods implements Loadable{
  
              String camelized = meta.name.replace(" ", "");
              String mainClass = meta.main == null ? camelized.toLowerCase(Locale.ROOT) + "." + camelized + "Mod" : meta.main;
@@ -31,7 +31,7 @@ index 09842da7c600635663b254a4931e34604464b1d7..10846edecde2693d824481b646cc9f3f
              String baseName = meta.name.toLowerCase(Locale.ROOT).replace(" ", "-");
  
              var other = mods.find(m -> m.name.equals(baseName));
-@@ -1435,6 +1441,9 @@ public class Mods implements Loadable{
+@@ -1426,6 +1432,9 @@ public class Mods implements Loadable{
          /** Minimum game version that this mod requires, e.g. "140.1" */
          public String minGameVersion = "0";
          public @Nullable String displayName, author, description, subtitle, version, main, repo;

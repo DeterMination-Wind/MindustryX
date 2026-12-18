@@ -12,17 +12,17 @@ way-zer <himc.wicp@gmail.com> on 2024/9/8
  .gitignore                                         | 1 +
  android/build.gradle                               | 2 +-
  android/res/values/strings.xml                     | 2 +-
- build.gradle                                       | 8 ++++++--
+ build.gradle                                       | 4 +---
  core/build.gradle.kts                              | 2 +-
- core/src/mindustry/Vars.java                       | 2 +-
+ core/src/mindustry/Vars.java                       | 4 ++--
  core/src/mindustry/core/NetClient.java             | 2 ++
  core/src/mindustry/core/Version.java               | 4 +++-
  core/src/mindustry/net/NetworkIO.java              | 2 +-
  desktop/src/mindustry/desktop/DesktopLauncher.java | 2 +-
- 10 files changed, 18 insertions(+), 9 deletions(-)
+ 10 files changed, 14 insertions(+), 11 deletions(-)
 
 diff --git a/.gitignore b/.gitignore
-index b5b2a237c2f5343aab2fb668337c2bc47a45c1b8..308ff12c92a06e11c18b33f540098a0f1347ab5e 100644
+index 4ac37c5539e84098210a222e3f604344eadfb1f6..6354dd474039ac735bdefc3ad58370f8bfd230a3 100644
 --- a/.gitignore
 +++ b/.gitignore
 @@ -4,6 +4,7 @@ logs/
@@ -34,7 +34,7 @@ index b5b2a237c2f5343aab2fb668337c2bc47a45c1b8..308ff12c92a06e11c18b33f540098a0f
  /out/
  ios/libs/
 diff --git a/android/build.gradle b/android/build.gradle
-index 13e9a69de55f1ceb51409c317b9b1c5db56b86b3..2621a6c49e3a08296ce1263f165a63b23acf3533 100644
+index 6adefb586edf29be20ed8333d446ea638d22e6ed..e164ea38705d4119b096a06e34f050d40018f43b 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -31,7 +31,7 @@ android{
@@ -57,23 +57,19 @@ index d42ffe6d4a318ce558f1010eae46140f88ed5c99..bf44ead5c58abfb79c500e6daae30c3e
 +    <string name="app_name">MindustryX</string>
  </resources>
 diff --git a/build.gradle b/build.gradle
-index 71619509254c843cdf8a0fe8d2c0d2271a2125af..5f69c3a1b4f77494c3c4045664214ec6fe73fbe4 100644
+index dba2fb496c76793b785e8ff98a2a7b0a16692be9..941e8f822f6a223499f27a2bc299bd579ef2c769 100644
 --- a/build.gradle
 +++ b/build.gradle
-@@ -7,7 +7,11 @@ buildscript{
-             def useLocalArc = localArc
+@@ -3,8 +3,6 @@ buildscript{
+     def upstreamBuild = (modText =~ /minGameVersion\s*:\s*"([^"]+)"/)[0]?[1]
+     rootProject.ext.upstreamBuild = upstreamBuild
+     ext{
+-        localArc = new File(rootDir.parent, 'Arc').exists() && !project.hasProperty("noLocalArc")
+-
+         arcModule = { String name ->
              //skip to last submodule
              name = name.substring(name.lastIndexOf(':') + 1)
--            return "com.github.Anuken${useLocalArc ? "" : ".Arc"}:$name:$arcHash"
-+            if(useLocalArc){
-+                return "com.github.TinyLake.MindustryX:$name:$arcHash"
-+            }else{
-+                return "com.github.Anuken.Arc:$name:$arcHash"
-+            }
-         }
-     }
- }
-@@ -21,7 +25,7 @@ allprojects{
+@@ -22,7 +20,7 @@ allprojects{
      apply plugin: 'maven-publish'
  
      version = project.hasProperty("packageVersion") ? project.getProperty("packageVersion") : 'release'
@@ -81,9 +77,9 @@ index 71619509254c843cdf8a0fe8d2c0d2271a2125af..5f69c3a1b4f77494c3c4045664214ec6
 +    group = 'com.github.TinyLake.MindustryX'
  
      ext{
-         versionNumber = '8'
+         upstreamBuild = rootProject.ext.upstreamBuild
 diff --git a/core/build.gradle.kts b/core/build.gradle.kts
-index e1904111c3ca730e830b5c1bac3c1d5cacc6b3d1..e89b8f7fe020fc5d5f1fa444da3867624a13965c 100644
+index 02d4ae1bda4f2c6836f5147a628119235d04b7bc..36ba5536564d9bfb4ca7493f2407fece2b64c1b1 100644
 --- a/core/build.gradle.kts
 +++ b/core/build.gradle.kts
 @@ -51,7 +51,7 @@ tasks {
@@ -96,23 +92,25 @@ index e1904111c3ca730e830b5c1bac3c1d5cacc6b3d1..e89b8f7fe020fc5d5f1fa444da386762
      }
      processResources.configure {
 diff --git a/core/src/mindustry/Vars.java b/core/src/mindustry/Vars.java
-index 8e5660992b6eb418c08ec624f84d0f076a142c62..83cf4ac7fdb1274cccd0a28af17a70e685ae5686 100644
+index af56fac4ac9e53e21c1d6a83bc4f0f5246c564c3..c47f98144bcb528c12176d33b4ddf6e2dcb4188f 100644
 --- a/core/src/mindustry/Vars.java
 +++ b/core/src/mindustry/Vars.java
-@@ -92,7 +92,7 @@ public class Vars implements Loadable{
-     /** URLs to the JSON file containing players banned from Steam.  */
+@@ -91,8 +91,8 @@ public class Vars implements Loadable{
+     public static final String[] modJsonURLs = {"https://raw.githubusercontent.com/Anuken/MindustryMods/master/mods.json", "https://cdn.jsdelivr.net/gh/anuken/mindustrymods/mods.json"};
+     /** URLs to the JSON file containing players banned from Steam. */
      public static final String[] steamBansURLs = {"https://raw.githubusercontent.com/Anuken/MindustrySteamBans/master/data.json", "https://cdn.jsdelivr.net/gh/anuken/mindustrysteambans/data.json"};
-     /** URL of the github issue report template.*/
+-    /** URL of the github issue report template. */
 -    public static final String reportIssueURL = "https://github.com/Anuken/Mindustry/issues/new?labels=bug&template=bug_report.md";
++    /** URL of the github issue report template.*/
 +    public static final String reportIssueURL = "https://github.com/TinyLake/MindustryX/issues/new?labels=bug&template=bug_report.md";
      /** list of built-in servers.*/
      public static final Seq<ServerGroup> defaultServers = Seq.with();
-     /** cached server list - only used if defaultServers have not been fetched*/
+     /** cached server list - only used if defaultServers have not been fetched */
 diff --git a/core/src/mindustry/core/NetClient.java b/core/src/mindustry/core/NetClient.java
-index d3325ffd642c1ea595bf5613f387415c699bd4d0..4c14732485f08d0fdebd9c945c0cbb87863f4fdf 100644
+index ea407404eaa3fd0276d91f039b15a2bc1044ca7c..b208ac04a889352f3a60c8f93a2869cbfdb045dd 100644
 --- a/core/src/mindustry/core/NetClient.java
 +++ b/core/src/mindustry/core/NetClient.java
-@@ -28,6 +28,7 @@ import mindustry.net.*;
+@@ -29,6 +29,7 @@ import mindustry.net.*;
  import mindustry.net.Packets.*;
  import mindustry.world.*;
  import mindustry.world.modules.*;
@@ -120,14 +118,14 @@ index d3325ffd642c1ea595bf5613f387415c699bd4d0..4c14732485f08d0fdebd9c945c0cbb87
  
  import java.io.*;
  import java.util.*;
-@@ -149,6 +150,7 @@ public class NetClient implements ApplicationListener{
-             Log.info("Received world data: @ bytes.", data.stream.available());
+@@ -150,6 +151,7 @@ public class NetClient implements ApplicationListener{
+             Log.info("Received world data: @", Strings.formatByteCount(data.stream.available()));
              NetworkIO.loadWorld(new InflaterInputStream(data.stream));
  
 +            Time.run(60f, () -> Call.serverPacketReliable("MDTX", VarsX.version));
              finishConnecting();
          });
-     }
+ 
 diff --git a/core/src/mindustry/core/Version.java b/core/src/mindustry/core/Version.java
 index b2b59ddafcb5f022a51588caefd0b30121fcf7ac..24de76a2633e1f28b8d693cb91de8e57187e55a4 100644
 --- a/core/src/mindustry/core/Version.java
@@ -150,10 +148,10 @@ index b2b59ddafcb5f022a51588caefd0b30121fcf7ac..24de76a2633e1f28b8d693cb91de8e57
      }
  }
 diff --git a/core/src/mindustry/net/NetworkIO.java b/core/src/mindustry/net/NetworkIO.java
-index 5b13558d13d816c420d34b32b161030955d1ae64..251f7c454d9823234b492d8878cb07c7e37f0136 100644
+index 4883bc2ef85adc8509075121c9f03c87fae2a35e..3c59aebaa1c2610f974d160e826241628a9a81f1 100644
 --- a/core/src/mindustry/net/NetworkIO.java
 +++ b/core/src/mindustry/net/NetworkIO.java
-@@ -110,7 +110,7 @@ public class NetworkIO{
+@@ -198,7 +198,7 @@ public class NetworkIO{
          buffer.putInt(Core.settings.getInt("totalPlayers", Groups.player.size()));
          buffer.putInt(state.wave);
          buffer.putInt(Version.build);
@@ -163,15 +161,15 @@ index 5b13558d13d816c420d34b32b161030955d1ae64..251f7c454d9823234b492d8878cb07c7
          buffer.put((byte)state.rules.mode().ordinal());
          buffer.putInt(netServer.admins.getPlayerLimit());
 diff --git a/desktop/src/mindustry/desktop/DesktopLauncher.java b/desktop/src/mindustry/desktop/DesktopLauncher.java
-index 9982b9be911bddb845f551e0c47095e320912c6b..788965957c7b9089dd9cfa563b20d55e0179a20a 100644
+index 5e069349e7eb7cfbd2a7ef4a893ba1950089234f..ff8e8b5905a6949c3e088109f3069b7f00e552cc 100644
 --- a/desktop/src/mindustry/desktop/DesktopLauncher.java
 +++ b/desktop/src/mindustry/desktop/DesktopLauncher.java
-@@ -108,7 +108,7 @@ public class DesktopLauncher extends ClientLauncher{
-                         }
+@@ -110,7 +110,7 @@ public class DesktopLauncher extends ClientLauncher{
                      }
                  }
--                setWindowIcon(FileType.internal, "icons/icon_64.png");
-+                setWindowIcon(FileType.internal, "icon.png");
+                 if(!(OS.isMac && Version.build != -1)){
+-                    setWindowIcon(FileType.internal, "icons/icon.png");
++                    setWindowIcon(FileType.internal, "icon.png");
+                 }
              }});
          }catch(Throwable e){
-             handleCrash(e);

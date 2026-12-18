@@ -28,17 +28,22 @@ MinRi2 <2275045670@qq.com>
 * 添加失效链接显示
 * 清除链接建筑时更新逻辑代码
 MinRi2 <2275045670@qq.com> on 2025/5/3
+
+* LCanvas.toggleComment() 代码转print换用LStatement.write （原版实现会自行调用LogicIO.write）
+m1cxxzfw3q <mcxzfwq@outlook.com> 0n 2026/9/28
+
+JUMP按钮始终显示在积木内部(长短条一致)；短条模式下收缩两个条件输入框腾出空间
 ---
- core/src/mindustry/logic/LCanvas.java         | 48 ++++++++++++++++++-
+ core/src/mindustry/logic/LCanvas.java         | 53 ++++++++++++++++++-
  core/src/mindustry/logic/LExecutor.java       |  7 ++-
- core/src/mindustry/logic/LStatements.java     | 27 +++++++++++
- core/src/mindustry/logic/LogicDialog.java     | 19 ++++++--
- .../world/blocks/logic/LogicBlock.java        | 39 +++++++++++----
- .../world/blocks/logic/MemoryBlock.java       | 26 +++++++++-
- 6 files changed, 149 insertions(+), 17 deletions(-)
+ core/src/mindustry/logic/LStatements.java     | 43 +++++++++++++--
+ core/src/mindustry/logic/LogicDialog.java     | 19 +++++--
+ .../world/blocks/logic/LogicBlock.java        | 39 ++++++++++----
+ .../world/blocks/logic/MemoryBlock.java       | 26 ++++++++-
+ 6 files changed, 165 insertions(+), 22 deletions(-)
 
 diff --git a/core/src/mindustry/logic/LCanvas.java b/core/src/mindustry/logic/LCanvas.java
-index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d59d1a0cea 100644
+index 767af6ba1d1a438c98f093216d7cf5acd14c5903..385650b1b9d910e824971f91154ac2ae2f8ec298 100644
 --- a/core/src/mindustry/logic/LCanvas.java
 +++ b/core/src/mindustry/logic/LCanvas.java
 @@ -18,6 +18,9 @@ import mindustry.gen.*;
@@ -54,13 +59,13 @@ index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d5
 @@ -61,7 +64,7 @@ public class LCanvas extends Table{
  
      /** @return if statement elements should have rows. */
-     public static boolean useRows(){
+     public static boolean isCompact(){
 -        return Core.graphics.getWidth() < Scl.scl(900f) * 1.2f;
 +        return Core.graphics.getWidth() - (LogicSupport.visible.get() ? 400f : 0f) < Scl.scl(900f) * 1.2f;
      }
  
-     public static void tooltip(Cell<?> cell, String key){
-@@ -443,11 +446,13 @@ public class LCanvas extends Table{
+     public static float getTargetWidth(){
+@@ -447,11 +450,13 @@ public class LCanvas extends Table{
                  t.button(Icon.copy, Styles.logici, () -> {
                  }).size(24f).padRight(6).disabled(i -> canvas.statements.getChildren().size >= LExecutor.maxInstructions).get().tapped(this::copy);
  
@@ -75,7 +80,7 @@ index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d5
  
                  t.addListener(new InputListener(){
                      float lastx, lasty;
-@@ -528,6 +533,45 @@ public class LCanvas extends Table{
+@@ -535,6 +540,50 @@ public class LCanvas extends Table{
              }
          }
  
@@ -85,8 +90,13 @@ index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d5
 +            StatementElem newElem;
 +            if(st instanceof PrintStatement pst && !pst.value.isEmpty()){ //print->代码
 +                String code = pst.value.replace("_", " ");
-+                Seq<LStatement> lsStatement = LAssembler.read(code, privileged);
-+                LStatement stNew = lsStatement.first();
++                LStatement stNew;
++                try{
++                    stNew = LAssembler.read(code, privileged).first();
++                }catch(Exception e){
++                    UIExt.announce(Core.bundle.get("mdtx.logic.convertError"));
++                    return;
++                }
 +                if(stNew instanceof InvalidStatement){
 +                    UIExt.announce(Core.bundle.get("mdtx.logic.convertError"));
 +                    return;
@@ -95,7 +105,7 @@ index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d5
 +            }else{  //代码->print
 +                st.saveUI();
 +                StringBuilder thisText = new StringBuilder();
-+                LogicIO.write(st, thisText);
++                st.write(thisText);
 +                var stNew = new PrintStatement();
 +                stNew.value = thisText.toString().replace(' ','_');
 +                newElem = new StatementElem(stNew);
@@ -122,7 +132,7 @@ index 56f52b1bb9aecab2ecbedf672bc8431dc3a9de41..b3cdfea775f6823ea4535ce05c4816d5
          public void draw(){
              float pad = 5f;
 diff --git a/core/src/mindustry/logic/LExecutor.java b/core/src/mindustry/logic/LExecutor.java
-index 07e167b5fd6566259d6f388b88ce92c496237235..92183af06346ea886944d765f8667822e353b1fd 100644
+index 099249c446faaad358ef16efe6ef22fab3e8e09c..2c038bc81e422b1c3fa8a6fc5d6fed61c9faf01b 100644
 --- a/core/src/mindustry/logic/LExecutor.java
 +++ b/core/src/mindustry/logic/LExecutor.java
 @@ -47,6 +47,9 @@ public class LExecutor{
@@ -135,15 +145,15 @@ index 07e167b5fd6566259d6f388b88ce92c496237235..92183af06346ea886944d765f8667822
  
      public LVar counter, unit, thisv, ipt, queryResult;
  
-@@ -123,6 +126,7 @@ public class LExecutor{
-     public void load(LAssembler builder){
+@@ -127,6 +130,7 @@ public class LExecutor{
          nameMap = null;
-         vars = builder.vars.values().toSeq().retainAll(var -> !var.constant).toArray(LVar.class);
+         //retain constants that are links, which, by convention, don't start with @ (builtin) or _ (numeric constant)
+         vars = builder.vars.values().toSeq().retainAll(var -> !var.constant || var.name.charAt(0) != '_' && var.name.charAt(0) != '@').toArray(LVar.class);
 +        allVars = builder.vars.values().toSeq().toArray(LVar.class);
          for(int i = 0; i < vars.length; i++){
              vars[i].id = i;
          }
-@@ -570,6 +574,7 @@ public class LExecutor{
+@@ -575,6 +579,7 @@ public class LExecutor{
          public void run(LExecutor exec){
              Object obj = target.obj();
              if(obj instanceof Building b && (exec.privileged || (exec.build != null && exec.build.validLink(b)))){
@@ -151,21 +161,21 @@ index 07e167b5fd6566259d6f388b88ce92c496237235..92183af06346ea886944d765f8667822
  
                  if(type == LAccess.enabled){
                      if(p1.bool()){
-@@ -1321,7 +1326,7 @@ public class LExecutor{
+@@ -1349,7 +1354,7 @@ public class LExecutor{
          @Override
          public void run(LExecutor exec){
              if(headless) return;
 -
 +            if(Core.settings.getBool("removeLogicLock"))return;
              switch(action){
+                 case active -> p1.setbool(control.input.logicCutscene);
                  case pan -> {
-                     control.input.logicCutscene = true;
 diff --git a/core/src/mindustry/logic/LStatements.java b/core/src/mindustry/logic/LStatements.java
-index 230e99ae5c1acc2896da7ed2cd72cc2e0d4dfb09..7bb5e21eff2eada20cee090a70cf7cb661b7306e 100644
+index 7274b9a783669fcb5b9f084f71725ece51ba9619..30ee620399a7302e88a2e3a70478dfdd3148f099 100644
 --- a/core/src/mindustry/logic/LStatements.java
 +++ b/core/src/mindustry/logic/LStatements.java
-@@ -3,6 +3,9 @@ package mindustry.logic;
- import arc.*;
+@@ -4,6 +4,9 @@ import arc.*;
+ import arc.audio.*;
  import arc.func.*;
  import arc.graphics.*;
 +import arc.math.*;
@@ -174,7 +184,7 @@ index 230e99ae5c1acc2896da7ed2cd72cc2e0d4dfb09..7bb5e21eff2eada20cee090a70cf7cb6
  import arc.scene.style.*;
  import arc.scene.ui.*;
  import arc.scene.ui.layout.*;
-@@ -21,6 +24,7 @@ import mindustry.ui.*;
+@@ -24,6 +27,7 @@ import mindustry.ui.*;
  import mindustry.world.*;
  import mindustry.world.meta.*;
  import mindustryX.*;
@@ -182,38 +192,74 @@ index 230e99ae5c1acc2896da7ed2cd72cc2e0d4dfb09..7bb5e21eff2eada20cee090a70cf7cb6
  
  import static mindustry.Vars.*;
  import static mindustry.logic.LCanvas.*;
-@@ -1011,6 +1015,29 @@ public class LStatements{
+@@ -961,7 +965,8 @@ public class LStatements{
              table.table(this::rebuild);
  
              table.add().growX();
-+            if(!mobile || !Core.graphics.isPortrait()){
-+                table.button("JUMP", Styles.grayt, () -> {
-+                    if(dest == null) return;
-+                    //table, elem, dragLayout, table(y), scrollPane
-+                    var canvas = dest.parent.parent;
-+                    var scroll = (ScrollPane)canvas.parent;
-+                    scroll.setScrollY(scroll.getMaxY() - dest.y + scroll.getHeight() * 0.5f);
-+                    saveUI();
-+                    UIExt.announce(Core.bundle.format("mdtx.logic.jumpLine", destIndex));
-+
-+                    Element header = dest.getChildren().first();
-+                    dest.clearActions();
-+                    header.clearActions();
-+                    dest.addAction(Actions.repeat(2, Actions.sequence(
-+                    Actions.color(Pal.placing, 0.5f, Interp.smooth),
-+                    Actions.color(dest.st.category().color, 0.5f, Interp.smooth)
-+                    )));
-+                    header.addAction(Actions.repeat(2, Actions.sequence(
-+                    Actions.color(Pal.placing, 0.5f, Interp.smooth),
-+                    Actions.color(dest.st.category().color, 0.5f, Interp.smooth)
-+                    )));
-+                }).width(80f);
-+            }
-             table.add(new JumpButton(() -> dest, s -> dest = s, this.elem)).size(30).right().padLeft(-8);
+-            table.add(new JumpButton(() -> dest, s -> dest = s, this.elem)).size(30).right().padRight(-8f);
++            table.button("JUMP", Styles.grayt, this::jumpToDest).width(64f);
++            table.add(new JumpButton(() -> dest, s -> dest = s, this.elem)).size(30).right().padLeft(-8);
  
-             String name = name();
+             String name = localizedName();
+ 
+@@ -978,6 +983,35 @@ public class LStatements{
+ 
+         }
+ 
++        /** Scrolls the canvas to and highlights the current jump target. */
++        void jumpToDest(){
++            if(dest == null) return;
++            //table, elem, dragLayout, table(y), scrollPane
++            var canvas = dest.parent.parent;
++            if(!(canvas.parent instanceof ScrollPane scroll)) return;
++
++            //reset fling/pan state, so the visual scroll position eases to the
++            //target in ScrollPane.act() instead of teleporting instantly
++            scroll.cancel();
++            scroll.fling(0, 0, 0);
++            scroll.setVelocityY(0);
++            scroll.setScrollY(Mathf.clamp(scroll.getMaxY() - dest.y + scroll.getHeight() * 0.5f, 0, scroll.getMaxY()));
++            saveUI();
++            UIExt.announce(Core.bundle.format("mdtx.logic.jumpLine", destIndex));
++
++            Element header = dest.getChildren().first();
++            dest.clearActions();
++            header.clearActions();
++            dest.addAction(Actions.repeat(2, Actions.sequence(
++            Actions.color(Pal.placing, 0.5f, Interp.smooth),
++            Actions.color(dest.st.category().color, 0.5f, Interp.smooth)
++            )));
++            header.addAction(Actions.repeat(2, Actions.sequence(
++            Actions.color(Pal.placing, 0.5f, Interp.smooth),
++            Actions.color(dest.st.category().color, 0.5f, Interp.smooth)
++            )));
++        }
++
+         void rebuild(Table table){
+             table.clearChildren();
+             table.setColor(last);
+@@ -989,16 +1023,15 @@ public class LStatements{
+         }
+ 
+         public static void addOp(LStatement st, Table t, ConditionOp op, Cons<ConditionOp> getter, String comp0, Cons<String> set0, String comp1, Cons<String> set2){
+-            float w = !isCompact() ? 180f : 140f;
+-
+-            if(op != ConditionOp.always) st.field(t, comp0, set0).width(w);
++            //MDTX compact rows mode: shrink the condition fields so the trailing JUMP button fits in the row
++            if(op != ConditionOp.always) st.field(t, comp0, set0).minWidth(80f).growX();
+ 
+             t.button(b -> {
+                 b.add(selectTranslate(op.symbol));
+                 b.clicked(() -> st.showSelect(b, ConditionOp.all, op, getter, 3, c -> c.width(95f)));
+             }, Styles.logict, () -> {}).size(op == ConditionOp.always ? 90f : 48f, 40f).pad(4f).color(t.color);
+ 
+-            if(op != ConditionOp.always) st.field(t, comp1, set2).width(w);
++            if(op != ConditionOp.always) st.field(t, comp1, set2).minWidth(80f).growX();
+         }
+ 
+         //elements need separate conversion logic
 diff --git a/core/src/mindustry/logic/LogicDialog.java b/core/src/mindustry/logic/LogicDialog.java
-index 51c8576d8b41d43e25eb86400d169b9a108e6642..46362d700178f7057917ef156c14711278541f2e 100644
+index 11c07545795049303d41c6c45964894c2e0bf973..00a617388d5030830004ed5211d14a89b3b87f88 100644
 --- a/core/src/mindustry/logic/LogicDialog.java
 +++ b/core/src/mindustry/logic/LogicDialog.java
 @@ -19,6 +19,8 @@ import mindustry.logic.LStatements.*;
@@ -235,7 +281,7 @@ index 51c8576d8b41d43e25eb86400d169b9a108e6642..46362d700178f7057917ef156c147112
      public LogicDialog(){
          super("logic");
 @@ -48,7 +50,12 @@ public class LogicDialog extends BaseDialog{
-             wasRows = LCanvas.useRows();
+             wasRows = LCanvas.isCompact();
              wasPortrait = Core.graphics.isPortrait();
          });
 -        hidden(() -> consumer.get(canvas.save()));
@@ -246,7 +292,7 @@ index 51c8576d8b41d43e25eb86400d169b9a108e6642..46362d700178f7057917ef156c147112
 +                noSave = false;
 +            }});
          onResize(() -> {
-             if(wasRows != LCanvas.useRows() || wasPortrait != Core.graphics.isPortrait()){
+             if(wasRows != LCanvas.isCompact() || wasPortrait != Core.graphics.isPortrait()){
                  setup();
 @@ -149,7 +156,12 @@ public class LogicDialog extends BaseDialog{
                          dialog.hide();
@@ -262,7 +308,7 @@ index 51c8576d8b41d43e25eb86400d169b9a108e6642..46362d700178f7057917ef156c147112
                  });
              });
  
-@@ -365,6 +377,7 @@ public class LogicDialog extends BaseDialog{
+@@ -366,6 +378,7 @@ public class LogicDialog extends BaseDialog{
              }
          };
  
@@ -271,7 +317,7 @@ index 51c8576d8b41d43e25eb86400d169b9a108e6642..46362d700178f7057917ef156c147112
      }
  }
 diff --git a/core/src/mindustry/world/blocks/logic/LogicBlock.java b/core/src/mindustry/world/blocks/logic/LogicBlock.java
-index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6baa1ab775b 100644
+index f1f0429095103411a4db97bd80600161dd8a1596..32c682a9d3cec936885774d22a7d66156c227dfa 100644
 --- a/core/src/mindustry/world/blocks/logic/LogicBlock.java
 +++ b/core/src/mindustry/world/blocks/logic/LogicBlock.java
 @@ -16,6 +16,7 @@ import arc.util.io.*;
@@ -297,7 +343,7 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
  
  import java.io.*;
  import java.util.zip.*;
-@@ -110,11 +114,15 @@ public class LogicBlock extends Block{
+@@ -118,11 +122,15 @@ public class LogicBlock extends Block{
  
      @Override
      public boolean checkForceDark(Tile tile){
@@ -315,7 +361,7 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
      }
  
      @Override
-@@ -444,7 +452,7 @@ public class LogicBlock extends Block{
+@@ -446,7 +454,7 @@ public class LogicBlock extends Block{
  
          @Override
          public boolean displayable(){
@@ -324,7 +370,7 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
          }
  
          @Override
-@@ -467,7 +475,12 @@ public class LogicBlock extends Block{
+@@ -469,7 +477,12 @@ public class LogicBlock extends Block{
  
          @Override
          public Cursor getCursor(){
@@ -338,7 +384,7 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
          }
  
          //logic blocks cause write problems when picked up
-@@ -654,24 +667,30 @@ public class LogicBlock extends Block{
+@@ -674,24 +687,30 @@ public class LogicBlock extends Block{
              }
  
              for(LogicLink l : links){
@@ -373,7 +419,7 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
  
              Groups.unit.each(u -> u.controller() instanceof LogicAI ai && ai.controller == this, unit -> {
                  Drawf.square(unit.x, unit.y, unit.hitSize, unit.rotation + 45);
-@@ -718,12 +737,12 @@ public class LogicBlock extends Block{
+@@ -738,12 +757,12 @@ public class LogicBlock extends Block{
  
          @Override
          public boolean shouldShowConfigure(Player player){
@@ -389,15 +435,17 @@ index af2acd00025fac4821ad043003245033ddd534b9..b5ed4a5ab2aa1bf5f060df301705a6ba
  
          public void showEditDialog(){
 diff --git a/core/src/mindustry/world/blocks/logic/MemoryBlock.java b/core/src/mindustry/world/blocks/logic/MemoryBlock.java
-index 84a9b208bebcc2de36a311286883ed98910c2add..db65243121ae1c51069028982b3201b458bafb49 100644
+index 21fe376629b7c23729c7101b88c1d40b833186bc..b5200e708ed20baf7e7ac29bcd5ea9bff8253c61 100644
 --- a/core/src/mindustry/world/blocks/logic/MemoryBlock.java
 +++ b/core/src/mindustry/world/blocks/logic/MemoryBlock.java
-@@ -1,12 +1,15 @@
+@@ -1,5 +1,6 @@
  package mindustry.world.blocks.logic;
  
 +import arc.scene.ui.layout.*;
+ import arc.util.*;
  import arc.util.io.*;
  import mindustry.gen.*;
+@@ -8,8 +9,10 @@ import mindustry.io.TypeIO.*;
  import mindustry.logic.*;
  import mindustry.world.*;
  import mindustry.world.meta.*;
@@ -407,9 +455,9 @@ index 84a9b208bebcc2de36a311286883ed98910c2add..db65243121ae1c51069028982b3201b4
 -import static mindustry.Vars.*;
 +import static mindustry.Vars.state;
  
- public class MemoryBlock extends Block{
-     public int memoryCapacity = 32;
-@@ -19,6 +22,7 @@ public class MemoryBlock extends Block{
+ import java.util.*;
+ 
+@@ -24,6 +27,7 @@ public class MemoryBlock extends Block{
          drawDisabled = false;
          envEnabled = Env.any;
          canOverdrive = false;
@@ -417,7 +465,7 @@ index 84a9b208bebcc2de36a311286883ed98910c2add..db65243121ae1c51069028982b3201b4
      }
  
      @Override
-@@ -104,6 +108,26 @@ public class MemoryBlock extends Block{
+@@ -155,6 +159,26 @@ public class MemoryBlock extends Block{
              }
          }
  

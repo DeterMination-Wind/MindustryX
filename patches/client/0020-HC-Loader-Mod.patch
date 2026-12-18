@@ -12,21 +12,23 @@ way-zer <himc.wicp@gmail.com> on 2024/6/9
 更好的Desktop适配
 way-zer <himc.wicp@gmail.com> on 2024/8/3
 ---
- .../src/mindustryX/loader/AndroidImpl.java    | 272 ++++++++++++++++++
+ .../src/mindustryX/loader/AndroidImpl.java    | 344 ++++++++++++++++++
  core/src/mindustry/mod/ModClassLoader.java    |   7 +
- 2 files changed, 279 insertions(+)
+ 2 files changed, 351 insertions(+)
  create mode 100644 android/src/mindustryX/loader/AndroidImpl.java
 
 diff --git a/android/src/mindustryX/loader/AndroidImpl.java b/android/src/mindustryX/loader/AndroidImpl.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b5399247a046cd5
+index 0000000000000000000000000000000000000000..8604372c992bc062debc3faf5fea108c558462d0
 --- /dev/null
 +++ b/android/src/mindustryX/loader/AndroidImpl.java
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,344 @@
 +package mindustryX.loader;
 +
 +import android.app.*;
++import android.content.*;
 +import android.content.pm.*;
++import android.net.*;
 +import android.os.*;
 +import android.view.*;
 +import arc.*;
@@ -34,10 +36,12 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +import arc.backend.android.*;
 +import arc.files.*;
 +import arc.func.*;
++import arc.struct.*;
 +import arc.util.*;
 +import dalvik.system.*;
 +import mindustry.*;
 +import mindustry.android.*;
++import mindustry.ui.FileChooser.*;
 +
 +import java.io.*;
 +import java.lang.reflect.Proxy;
@@ -53,14 +57,22 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +        return Reflect.get(pathList, "dexElements");
 +    }
 +
++    private File getElementPath(Object element){
++        try{
++            return Reflect.get(element, "path");
++        }catch(Throwable ignored){
++            return Reflect.get(element, "file");
++        }
++    }
++
 +    private File findFirstJar(){
-+        return Reflect.get(getDexElements(Main.class.getClassLoader())[0], "path");
++        return getElementPath(getDexElements(Main.class.getClassLoader())[0]);
 +    }
 +
 +    @Override
 +    public void withSafeClassloader(String method){
 +        try{
-+            ClassLoader classLoader = new DexClassLoader(findFirstJar().getPath(), app.getFilesDir().getPath(), null, Core.class.getClassLoader());
++            ClassLoader classLoader = new DexClassLoader(findFirstJar().getPath(), app.getFilesDir().getPath(), app.getApplicationInfo().nativeLibraryDir, Core.class.getClassLoader());
 +            Reflect.invoke(classLoader.loadClass(Main.class.getName()), method);
 +        }catch(Exception e){
 +            throw new RuntimeException(e);
@@ -70,10 +82,8 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +    @Override
 +    public ClassLoader createClassloader(){
 +        ClassLoader parent = Core.class.getClassLoader();
-+        File apk = Reflect.get(getDexElements(parent)[0], "path");
-+//        List<File> nativeLibrary = Reflect.get(parentPathList, "nativeLibraryDirectories");
-+        assert parent != null;
-+        ClassLoader classLoader = new DexClassLoader(findFirstJar().getPath() + File.pathSeparator + apk.getPath(), app.getFilesDir().getPath(), null, parent){
++        File apk = getElementPath(getDexElements(parent)[0]);
++        ClassLoader classLoader = new DexClassLoader(findFirstJar().getPath() + File.pathSeparator + apk.getPath(), app.getFilesDir().getPath(), app.getApplicationInfo().nativeLibraryDir, parent){
 +            @Override
 +            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException{
 +                if(!overwrite(name))
@@ -131,20 +141,7 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +                );
 +            }
 +        };
-+        Object pathList = Reflect.get(BaseDexClassLoader.class, classLoader, "pathList");
-+        Object parentPathList = Reflect.get(BaseDexClassLoader.class, parent, "pathList");
-+        Reflect.set(pathList, "nativeLibraryDirectories", Reflect.get(parentPathList, "nativeLibraryDirectories"));
-+        Reflect.set(pathList, "nativeLibraryPathElements", Reflect.get(parentPathList, "nativeLibraryPathElements"));
 +        return classLoader;
-+    }
-+
-+    private static Object[] makeDexElements(Object dexPathList, ArrayList<File> files, File optimizedDirectory){
-+        if(Build.VERSION.SDK_INT >= 23){
-+            ArrayList<IOException> suppressedExceptions = new ArrayList<>();
-+            return Reflect.invoke(dexPathList.getClass(), "makePathElements", new Object[]{files, optimizedDirectory, suppressedExceptions}, List.class, File.class, List.class);
-+        }else{
-+            return Reflect.invoke(dexPathList.getClass(), "makeDexElements", new Object[]{files, optimizedDirectory}, ArrayList.class, File.class);
-+        }
 +    }
 +
 +    @Override
@@ -157,17 +154,18 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +            Core.graphics.dispose();
 +            Core.audio.dispose();
 +            app.setContentView(Reflect.invoke(cls, "bootStrapAsView",
-+            new Object[]{app, app.getListeners().get(0)}, Activity.class, Object.class));
++            new Object[]{app}, Activity.class));
 +        });
 +    }
 +
-+    public static View bootStrapAsView(Activity activity, Object platform){
++    public static View bootStrapAsView(Activity activity){
 +        AndroidApplication newApp = new AndroidLauncher();
 +        copyFields(activity, newApp);
 +        AndroidApplicationConfiguration config = new AndroidApplicationConfiguration();
 +        config.useImmersiveMode = true;
 +        config.hideStatusBar = true;
-+        View view = newApp.initializeForView(new ClientLauncher(){
++        config.useGL30 = true;
++        ClientLauncher client = new ClientLauncher(){
 +
 +            @Override
 +            public void hide(){
@@ -185,7 +183,9 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +
 +            @Override
 +            public ClassLoader loadJar(Fi jar, ClassLoader parent) throws Exception{
-+                return new DexClassLoader(jar.file().getPath(), activity.getFilesDir().getPath(), null, parent){
++                //Required to load jar files in Android 14: https://developer.android.com/about/versions/14/behavior-changes-14#safer-dynamic-code-loading
++                jar.file().setReadOnly();
++                return new DexClassLoader(jar.file().getPath(), activity.getFilesDir().getPath(), activity.getApplicationInfo().nativeLibraryDir, parent){
 +                    @Override
 +                    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException{
 +                        //check for loaded state
@@ -209,42 +209,31 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +            }
 +
 +            @Override
-+            public void showFileChooser(boolean open, String title, String extension, Cons<Fi> cons){
-+                showFileChooser(open, title, cons, extension);
-+            }
-+
-+            @Override
-+            public void showMultiFileChooser(Cons<Fi> cons, String... extensions){
-+                showFileChooser(true, "@open", cons, extensions);
-+            }
-+
-+            void showFileChooser(boolean open, String title, Cons<Fi> cons, String... extensions){
-+                Cons<Object> consProxy = (fi) -> {
-+                    Class<?> cls = fi.getClass();
-+                    if(cls.isAnonymousClass()){
-+                        cons.get(new Fi((File)Reflect.get(fi, "file")){
-+                            @Override
-+                            public InputStream read(){
-+                                return Reflect.invoke(fi, "read");
-+                            }
-+
-+                            @Override
-+                            public OutputStream write(boolean append){
-+                                return Reflect.invoke(fi, "write", new Object[]{append}, boolean.class);
-+                            }
-+                        });
-+                    }else if(cls.getSimpleName().equals("Fi")){
-+                        cons.get(new Fi((File)Reflect.get(fi, "file")));
-+                    }else{
-+                        Vars.ui.showErrorMessage("Not Implement showFileChooser");
-+                    }
-+                };
++            public void showFileChooser(FileChooserParams params){
 +                try{
-+                    Method m = platform.getClass().getDeclaredMethod("showFileChooser", boolean.class, String.class, Cons.class, String[].class);
-+                    m.setAccessible(true);
-+                    m.invoke(platform, open, title, consProxy, extensions);
-+                }catch(Exception e){
-+                    Log.err(e);
++                    String extension = params.extensions[0];
++                    Intent intent = new Intent(params.open ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT);
++                    intent.addCategory(Intent.CATEGORY_OPENABLE);
++                    intent.setType(extension.equals("zip") && !params.open && params.extensions.length == 1 ? "application/zip" : "*/*");
++                    intent.putExtra(Intent.EXTRA_TITLE, params.fileName);
++                    if(params.allowMultiple){
++                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
++                    }
++
++                    //The platform's file chooser posts results to the old Core.app, whose render loop is gone after bootStrapping.
++                    //Register on the original activity instead and deliver the result to this app's Core.
++                    ClassLoader platformLoader = activity.getClass().getClassLoader();
++                    Class<?> listenerClass = platformLoader.loadClass("arc.backend.android.AndroidApplication$AndroidEventListener");
++                    Object listener = Proxy.newProxyInstance(platformLoader, new Class[]{listenerClass}, (proxy, method, args) -> {
++                        if(method.getName().equals("onActivityResult") && args != null && args.length == 2){
++                            handleChooserResult(activity, params, (Integer)args[0], (Intent)args[1]);
++                        }
++                        return null;
++                    });
++                    Reflect.invoke(platformLoader.loadClass("arc.backend.android.AndroidApplication"), activity, "addResultListener",
++                    new Object[]{(Intc) id -> activity.startActivityForResult(intent, id), listener}, Intc.class, listenerClass);
++                }catch(Throwable e){
++                    Core.app.post(() -> Vars.ui.showException(e));
 +                }
 +            }
 +
@@ -257,7 +246,40 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +            public void endForceLandscape(){
 +                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
 +            }
-+        }, config);
++        };
++        View view = newApp.initializeForView(client, config);
++        activity.getApplication().registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks(){
++            @Override
++            public void onActivityCreated(Activity activity, Bundle savedInstanceState){
++            }
++
++            @Override
++            public void onActivityStarted(Activity activity){
++            }
++
++            @Override
++            public void onActivityResumed(Activity activity){
++                client.resume();
++            }
++
++            @Override
++            public void onActivityPaused(Activity activity){
++                client.pause();
++            }
++
++            @Override
++            public void onActivityStopped(Activity activity){
++            }
++
++            @Override
++            public void onActivitySaveInstanceState(Activity activity, Bundle outState){
++            }
++
++            @Override
++            public void onActivityDestroyed(Activity activity){
++                client.dispose();
++            }
++        });
 +        ClassLoader loader = Main.class.getClassLoader();
 +        assert loader != null;
 +        Files origin = Core.files;
@@ -281,6 +303,56 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +        return view;
 +    }
 +
++    private static void handleChooserResult(Activity activity, FileChooserParams params, int code, Intent in){
++        if(code != Activity.RESULT_OK || in == null) return;
++
++        Seq<Uri> uris = new Seq<>();
++        if(in.getClipData() != null){
++            for(int i = 0; i < in.getClipData().getItemCount(); i++){
++                Uri uri = in.getClipData().getItemAt(i).getUri();
++                if(uri != null) uris.add(uri);
++            }
++        }
++        if(uris.isEmpty() && in.getData() != null) uris.add(in.getData());
++
++        uris.retainAll(uri -> uri.getPath() != null && !uri.getPath().contains("(invalid)"));
++        if(uris.isEmpty()){
++            Log.warn("File chooser returned no valid Uri.");
++            return;
++        }
++
++        Fi[] files = uris.map(uri -> new Fi(uri.getPath()){
++            @Override
++            public InputStream read(){
++                try{
++                    return activity.getContentResolver().openInputStream(uri);
++                }catch(IOException e){
++                    throw new ArcRuntimeException(e);
++                }
++            }
++
++            @Override
++            public OutputStream write(boolean append){
++                try{
++                    return activity.getContentResolver().openOutputStream(uri, "rwt");
++                }catch(IOException e){
++                    throw new ArcRuntimeException(e);
++                }
++            }
++
++            @Override
++            public Writer writer(boolean append, String charset){
++                try{
++                    return new OutputStreamWriter(write(append), charset);
++                }catch(IOException ex){
++                    throw new ArcRuntimeException(ex);
++                }
++            }
++        }).toArray(Fi.class);
++
++        Core.app.post(() -> params.handleChooseResult(files));
++    }
++
 +    private static void copyFields(Object a, Object b){
 +        Class<?> ca = a.getClass(), cb = b.getClass();
 +        while(ca != Object.class){
@@ -296,7 +368,7 @@ index 0000000000000000000000000000000000000000..3c52e6dad6fb333a0fb75cfa8b539924
 +    }
 +}
 diff --git a/core/src/mindustry/mod/ModClassLoader.java b/core/src/mindustry/mod/ModClassLoader.java
-index d9c05036f9715933ef293511a2069d65312d01fc..8d3a22272e38698dac6d9f0c74ffd4932e3a4fc2 100644
+index 7cf8fc70925879b03841a0d4104e8a9c33758e4c..0967b945496c125498bb2d6488075e4cdafed65e 100644
 --- a/core/src/mindustry/mod/ModClassLoader.java
 +++ b/core/src/mindustry/mod/ModClassLoader.java
 @@ -1,6 +1,7 @@
@@ -306,8 +378,8 @@ index d9c05036f9715933ef293511a2069d65312d01fc..8d3a22272e38698dac6d9f0c74ffd493
 +import java.net.*;
  
  public class ModClassLoader extends ClassLoader{
-     private Seq<ClassLoader> children = new Seq<>();
-@@ -46,4 +47,10 @@ public class ModClassLoader extends ClassLoader{
+     static{
+@@ -54,4 +55,10 @@ public class ModClassLoader extends ClassLoader{
  
          throw (last == null ? new ClassNotFoundException(name) : last);
      }

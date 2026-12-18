@@ -3,24 +3,27 @@ name: Build Artifacts
 on:
   push:
     branches:
-      - '*'
+      - 'main'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: 17
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: 8.12
+          gradle-version: 9.9.1
           cache-read-only: false
           build-scan-publish: true
           build-scan-terms-of-use-url: "https://gradle.com/help/legal-terms-of-use"
@@ -43,19 +46,15 @@ jobs:
           ./scripts/applyPatches.sh
           cd work
           gradle -Pbuildversion=${RELEASE_VERSION} --parallel \
-            desktop:dist server:dist core:genLoaderModAll android:assembleRelease 
+            desktop:dist desktop:distSdl3 server:dist core:genLoaderModAll android:assembleRelease 
           
           cd ..
           mkdir artifacts
           mv work/desktop/build/libs/Mindustry.jar artifacts/MindustryX-${{env.RELEASE_VERSION}}-Desktop.jar
+          mv work/desktop/build/libs/Mindustry-SDL3.jar artifacts/MindustryX-${{env.RELEASE_VERSION}}-Desktop-SDL3.jar
           mv work/server/build/libs/server-release.jar artifacts/server-${{env.RELEASE_VERSION}}.jar
           mv work/core/build/distributions/MindustryX.loader.dex.jar artifacts/dexed-MindustryX-${{env.RELEASE_VERSION}}.loader.jar
           mv work/android/build/outputs/apk/release/android-release.apk artifacts/MindustryX-${{env.RELEASE_VERSION}}-Android.apk
-#      - name: Update Tag
-#        uses: rickstaa/action-create-tag@v1
-#        with:
-#          tag: ${{ env.RELEASE_TAG }}
-#          force_push_tag: true
       - name: Release
         uses: softprops/action-gh-release@v2.0.2
         with:

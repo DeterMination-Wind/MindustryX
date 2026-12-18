@@ -8,7 +8,7 @@ Subject: [PATCH] FC allow change type in BlockInventoryFragment
  1 file changed, 10 insertions(+), 2 deletions(-)
 
 diff --git a/core/src/mindustry/ui/fragments/BlockInventoryFragment.java b/core/src/mindustry/ui/fragments/BlockInventoryFragment.java
-index ff6203979b283c5c0dce8be040a57bfd1ab6e6b4..15df98f82b80216166b20e63de6d88ba9f7c98de 100644
+index c047bef6aad3a18225581eac6f61631ca759d5e0..d4b553e96c6828063c61b3cd850493318a406a7b 100644
 --- a/core/src/mindustry/ui/fragments/BlockInventoryFragment.java
 +++ b/core/src/mindustry/ui/fragments/BlockInventoryFragment.java
 @@ -73,6 +73,14 @@ public class BlockInventoryFragment{

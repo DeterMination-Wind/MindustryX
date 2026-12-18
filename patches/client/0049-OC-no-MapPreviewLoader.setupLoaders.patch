@@ -8,10 +8,10 @@ Subject: [PATCH] OC: no MapPreviewLoader.setupLoaders
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/core/src/mindustry/ClientLauncher.java b/core/src/mindustry/ClientLauncher.java
-index c3d0524f8e9760d1a59610f3ab505eaab6948b17..af09f046e1845755f883781ebc6e60e5681edf2a 100644
+index 8a9c47333be5ee9faa46801c16c69d236f0f128b..1bd683c4475de69417843993b7e5c81acf35298d 100644
 --- a/core/src/mindustry/ClientLauncher.java
 +++ b/core/src/mindustry/ClientLauncher.java
-@@ -162,7 +162,8 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
+@@ -150,7 +150,8 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
          assets.load("sprites/error.png", Texture.class);
          atlas = TextureAtlas.blankAtlas();
          Vars.net = new Net(platform.getNet());

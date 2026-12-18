@@ -1,6 +1,7 @@
 package mindustryX.bundles
 
 import arc.util.Strings
+import mindustryX.VarsX
 
 internal object UiTextBundleEn : UiTextBundle {
     override fun mdtxReport(): String = "Report Issue"
@@ -125,6 +126,26 @@ internal object UiTextBundleEn : UiTextBundle {
         else -> value.toString()
     }
 
+    override fun toggleState(label: String, state: String): String = "$label: $state"
+    override fun shareSchematic(name: String, playerName: String?, requirements: String, powerInfo: String, link: String?, code: String): String = buildString {
+        val who = playerName ?: ""
+        val linkText = link ?: "x"
+        appendLine("This is a share record from MDTX-${VarsX.version}")
+        appendLine("Schematic name: $name")
+        appendLine("Shared by: $who")
+        appendLine("Build cost: $requirements")
+        appendLine("Power: $powerInfo")
+        appendLine("Schematic code link: $linkText")
+        if (code.length < 3500) {
+            append("Schematic code:\n").append(code)
+        } else {
+            append("The blueprint code is too long, please click the link to view it")
+        }
+    }
+    override fun kotlinModName(): String = "Kotlin Standard Library"
+    override fun confirmDeleteFile(filename: String): String = "Delete file?\n$filename"
+    override fun fileNotFound(filename: String): String = "File not found: $filename" 
+
     override fun simple(key: String): String = zhToEn[key] ?: key
     override val labelsResFile: String get() = "labels_en"
 
@@ -181,6 +202,7 @@ internal object UiTextBundleEn : UiTextBundle {
         "像素画" to "Pixel Art",
         "允许的范围：2~9999" to "Allowed range: 2~9999",
         "克隆" to "Clone",
+        "当前单位不能克隆：会生成非法单位并导致崩溃" to "Cannot clone the current unit: this would create an invalid unit and crash the game.",
         "全局检查" to "Global range",
         "全部显示" to "Show all",
         "关闭" to "Off",
@@ -211,6 +233,17 @@ internal object UiTextBundleEn : UiTextBundle {
         "回放统计" to "Replay Stats",
         "回放文件不存在" to "Replay file not found",
         "回放管理器" to "Replay Manager",
+        "时间线" to "Timeline",
+        "位置" to "Position",
+        "录制者" to "Recorder",
+        "创建时间" to "Created",
+        "类型" to "Type",
+        "次数" to "Count",
+        "字节" to "Bytes",
+        "停止回放" to "Stop replay",
+        "输入无效" to "Invalid input",
+        "跳转" to "Jump",
+        "跳转到(秒)" to "Jump to (s)",
         "加载外部回放" to "Load external replay",
         "搜索回放" to "Search replays",
         "没有可管理的回放文件" to "No replay files available",
@@ -293,9 +326,11 @@ internal object UiTextBundleEn : UiTextBundle {
         "查看录制信息" to "View recording info",
         "标记~坐标" to "Mark~Coordinates",
         "标记~玩家" to "Mark~Player",
+        "标记当前任务" to "Mark mission",
         "标记地图位置" to "Mark map location",
         "格" to "tiles",
         "检查更新失败，请稍后再试" to "Could not check for updates.\nPlease try again later.",
+        "未找到适用于当前平台的更新包" to "No update package available for the current platform.",
         "正式版" to "Stable Releases",
         "沙漏：" to "Hourglass:",
         "沙盒" to "Sandbox",
@@ -332,8 +367,10 @@ internal object UiTextBundleEn : UiTextBundle {
         "编辑器" to "Editor",
         "缩放" to "Zoom",
         "缩放: " to "Zoom: ",
+        "缩放:  " to "Zoom:  ",
         "缩放后大小" to "Scaled size",
         "聊天" to "Chat",
+        "消息超过聊天长度限制" to "Message exceeds chat length limit",
         "自动下载更新" to "Download and Install Update",
         "自动保存为蓝图" to "Automatically save as blueprint",
         "自动刷新变量" to "Automatically refresh variables",

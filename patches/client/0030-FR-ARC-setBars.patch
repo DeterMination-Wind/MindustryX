@@ -11,12 +11,12 @@ Subject: [PATCH] FR: ARC setBars
  .../blocks/defense/OverdriveProjector.java    |  4 +++-
  .../world/blocks/defense/ShieldWall.java      | 11 +++++++++
  .../blocks/defense/turrets/ItemTurret.java    |  8 +++----
- .../blocks/defense/turrets/ReloadTurret.java  | 13 +++++++++++
+ .../blocks/defense/turrets/ReloadTurret.java  | 15 ++++++++++++
  .../world/blocks/defense/turrets/Turret.java  |  9 ++++++++
  .../world/blocks/heat/HeatConductor.java      |  4 ++--
  .../world/blocks/heat/HeatProducer.java       |  4 +++-
- .../world/blocks/payloads/BlockProducer.java  |  5 +++-
- .../blocks/payloads/PayloadDeconstructor.java |  4 +++-
+ .../world/blocks/payloads/BlockProducer.java  |  9 ++++----
+ .../blocks/payloads/PayloadDeconstructor.java |  8 +++----
  .../world/blocks/power/ImpactReactor.java     | 19 +++++++++++----
  .../world/blocks/power/PowerGenerator.java    |  3 +--
  .../world/blocks/production/BeamDrill.java    |  2 +-
@@ -24,13 +24,13 @@ Subject: [PATCH] FR: ARC setBars
  .../world/blocks/production/HeatCrafter.java  |  5 ++--
  .../world/blocks/production/WallCrafter.java  |  2 +-
  .../world/blocks/sandbox/LiquidSource.java    |  7 ------
- .../world/blocks/units/Reconstructor.java     |  6 ++++-
- .../world/blocks/units/UnitAssembler.java     |  4 ++++
- .../world/blocks/units/UnitFactory.java       |  4 +++-
- 23 files changed, 129 insertions(+), 39 deletions(-)
+ .../world/blocks/units/Reconstructor.java     | 11 ++++-----
+ .../world/blocks/units/UnitAssembler.java     |  7 +++---
+ .../world/blocks/units/UnitFactory.java       |  6 ++---
+ 23 files changed, 129 insertions(+), 59 deletions(-)
 
 diff --git a/core/src/mindustry/entities/abilities/ShieldArcAbility.java b/core/src/mindustry/entities/abilities/ShieldArcAbility.java
-index 36c61c5c641f197f6f13fcab6e5cc0da3e7181a4..b2c0fe2c649602c9d46fff7d3fdd8ac029bde4e8 100644
+index 7da8364473a4b507649f0727c94bd581c50f45dd..22b7b2dc6001718aef7a6fcbb486b73130d11c95 100644
 --- a/core/src/mindustry/entities/abilities/ShieldArcAbility.java
 +++ b/core/src/mindustry/entities/abilities/ShieldArcAbility.java
 @@ -14,6 +14,7 @@ import mindustry.entities.*;
@@ -41,16 +41,16 @@ index 36c61c5c641f197f6f13fcab6e5cc0da3e7181a4..b2c0fe2c649602c9d46fff7d3fdd8ac0
  
  public class ShieldArcAbility extends Ability{
  
-@@ -229,6 +230,6 @@ public class ShieldArcAbility extends Ability{
+@@ -241,6 +242,6 @@ public class ShieldArcAbility extends Ability{
  
      @Override
      public void displayBars(Unit unit, Table bars){
--        bars.add(new Bar("stat.shieldhealth", Pal.accent, () -> data / max)).row();
-+        bars.add(new Bar(() -> (data < 0 ? "[red]" : "") + "\uE84D " + FormatDefault.percent(data, max), () -> Pal.accent, () -> data / max)).row();
+-        bars.add(new Bar("stat.shieldhealth", Pal.accent, () -> data / scaledMax(unit))).row();
++        bars.add(new Bar(() -> (data < 0 ? "[red]" : "") + "\uE84D " + FormatDefault.percent(data, scaledMax(unit)), () -> Pal.accent, () -> data / scaledMax(unit))).row();
      }
  }
 diff --git a/core/src/mindustry/world/Block.java b/core/src/mindustry/world/Block.java
-index c79e6ffce4c68637e140ff3e785b061cb930e713..0bedbb38372ca190e9a25ca2fff3d884979db1fc 100644
+index 0c87930ce58be06b56cd4e5b726f2bd33c1677e8..adc6bae120e57474c9ddb2e4079a25290c3f976c 100644
 --- a/core/src/mindustry/world/Block.java
 +++ b/core/src/mindustry/world/Block.java
 @@ -35,6 +35,7 @@ import mindustry.world.blocks.power.*;
@@ -61,7 +61,7 @@ index c79e6ffce4c68637e140ff3e785b061cb930e713..0bedbb38372ca190e9a25ca2fff3d884
  
  import java.lang.reflect.*;
  import java.util.*;
-@@ -662,7 +663,7 @@ public class Block extends UnlockableContent implements Senseable{
+@@ -693,7 +694,7 @@ public class Block extends UnlockableContent implements Senseable{
  
      public void addLiquidBar(Liquid liq){
          addBar("liquid-" + liq.name, entity -> !liq.unlockedNow() ? null : new Bar(
@@ -70,7 +70,7 @@ index c79e6ffce4c68637e140ff3e785b061cb930e713..0bedbb38372ca190e9a25ca2fff3d884
              liq::barColor,
              () -> entity.liquids.get(liq) / liquidCapacity
          ));
-@@ -670,15 +671,19 @@ public class Block extends UnlockableContent implements Senseable{
+@@ -701,15 +702,19 @@ public class Block extends UnlockableContent implements Senseable{
  
      /** Adds a liquid bar that dynamically displays a liquid type. */
      public <T extends Building> void addLiquidBar(Func<T, Liquid> current){
@@ -95,21 +95,21 @@ index c79e6ffce4c68637e140ff3e785b061cb930e713..0bedbb38372ca190e9a25ca2fff3d884
  
          if(consPower != null){
              boolean buffered = consPower.buffered;
-@@ -686,7 +691,11 @@ public class Block extends UnlockableContent implements Senseable{
+@@ -717,7 +722,11 @@ public class Block extends UnlockableContent implements Senseable{
  
              addBar("power", entity -> new Bar(
                  () -> buffered ? Core.bundle.format("bar.poweramount", Float.isNaN(entity.power.status * capacity) ? "<ERROR>" : UI.formatAmount((int)(entity.power.status * capacity))) :
 -                Core.bundle.get("bar.power"),
 +                Iconc.power + " " + FormatDefault.percent(
-+                entity.power.status * consPower.usage * 60 * entity.timeScale() * (entity.shouldConsume() ? 1f : 0f),
-+                consPower.usage * 60 * entity.timeScale() * (entity.shouldConsume() ? 1f : 0f),
-+                entity.timeScale() * 100 * (entity.shouldConsume() ? 1f : 0f) * entity.efficiency
++                entity.power.status * consPower.requestedPower(entity) * 60 * entity.timeScale(),
++                consPower.requestedPower(entity) * 60 * entity.timeScale(),
++                entity.power.status
 +                ),
                  () -> Pal.powerBar,
                  () -> Mathf.zero(consPower.requestedPower(entity)) && entity.power.graph.getPowerProduced() + entity.power.graph.getBatteryStored() > 0f ? 1f : entity.power.status)
              );
 diff --git a/core/src/mindustry/world/blocks/defense/ForceProjector.java b/core/src/mindustry/world/blocks/defense/ForceProjector.java
-index a19a4f3b1730c3fda1dd7a06d3ec3b7a0241ebc7..6156ad9b240199dc05361ab73027b7f07010003e 100644
+index 79c133681f8de3042956086644352ceeaa3d1a49..d2faa7ad364cc1e560eea28412a9dce9579a4e37 100644
 --- a/core/src/mindustry/world/blocks/defense/ForceProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/ForceProjector.java
 @@ -25,6 +25,7 @@ import mindustry.world.blocks.*;
@@ -120,7 +120,7 @@ index a19a4f3b1730c3fda1dd7a06d3ec3b7a0241ebc7..6156ad9b240199dc05361ab73027b7f0
  
  import static mindustry.Vars.*;
  
-@@ -96,7 +97,11 @@ public class ForceProjector extends Block{
+@@ -97,7 +98,11 @@ public class ForceProjector extends Block{
      @Override
      public void setBars(){
          super.setBars();
@@ -134,7 +134,7 @@ index a19a4f3b1730c3fda1dd7a06d3ec3b7a0241ebc7..6156ad9b240199dc05361ab73027b7f0
  
      @Override
 diff --git a/core/src/mindustry/world/blocks/defense/MendProjector.java b/core/src/mindustry/world/blocks/defense/MendProjector.java
-index 3c7b9653a58a5d4e92f9ba050de2f44757d91be2..46e1b5355fbbbf41df537d63ab63f2c45128e7d6 100644
+index 30629e1f178cc2629584aabf599abf5d45909b2a..ea33db2196fb3fd261bae1d5fe29768e78c29cb7 100644
 --- a/core/src/mindustry/world/blocks/defense/MendProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/MendProjector.java
 @@ -12,6 +12,7 @@ import mindustry.content.*;
@@ -145,7 +145,7 @@ index 3c7b9653a58a5d4e92f9ba050de2f44757d91be2..46e1b5355fbbbf41df537d63ab63f2c4
  import mindustry.world.*;
  import mindustry.world.consumers.*;
  import mindustry.world.meta.*;
-@@ -74,6 +75,12 @@ public class MendProjector extends Block{
+@@ -75,6 +76,12 @@ public class MendProjector extends Block{
          }
      }
  
@@ -159,7 +159,7 @@ index 3c7b9653a58a5d4e92f9ba050de2f44757d91be2..46e1b5355fbbbf41df537d63ab63f2c4
      public void drawPlace(int x, int y, int rotation, boolean valid){
          super.drawPlace(x, y, rotation, valid);
 diff --git a/core/src/mindustry/world/blocks/defense/OverdriveProjector.java b/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
-index c2a1f10f2fe32c093cb0142a7f1d93dabadb4e2f..5f4eb21f4ea982fd93f07b7664fa53ea07dbb3fc 100644
+index 0a58c282323888ef45acd3c806db7bd33b438e10..098e6c9ce61c19459b264505f562350d76a90ee7 100644
 --- a/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
 +++ b/core/src/mindustry/world/blocks/defense/OverdriveProjector.java
 @@ -84,7 +84,9 @@ public class OverdriveProjector extends Block{
@@ -174,7 +174,7 @@ index c2a1f10f2fe32c093cb0142a7f1d93dabadb4e2f..5f4eb21f4ea982fd93f07b7664fa53ea
  
      public class OverdriveBuild extends Building implements Ranged{
 diff --git a/core/src/mindustry/world/blocks/defense/ShieldWall.java b/core/src/mindustry/world/blocks/defense/ShieldWall.java
-index 53c0889446bda2891a6417c435ff255953447b92..2d2e5e04d9105714a828cda022f84687943289b0 100644
+index 5a392c890ac38dfc91623ab757be64ee8083379d..f52e47d67ed112920822655c0a0ad1e8446506e5 100644
 --- a/core/src/mindustry/world/blocks/defense/ShieldWall.java
 +++ b/core/src/mindustry/world/blocks/defense/ShieldWall.java
 @@ -7,8 +7,10 @@ import arc.util.*;
@@ -188,8 +188,8 @@ index 53c0889446bda2891a6417c435ff255953447b92..2d2e5e04d9105714a828cda022f84687
  
  import static mindustry.Vars.*;
  
-@@ -38,6 +40,15 @@ public class ShieldWall extends Wall{
- 
+@@ -44,6 +46,15 @@ public class ShieldWall extends Wall{
+         drawDynamic = true;
      }
  
 +    @Override
@@ -205,7 +205,7 @@ index 53c0889446bda2891a6417c435ff255953447b92..2d2e5e04d9105714a828cda022f84687
          public float shield = shieldHealth, shieldRadius = 0f;
          public float breakTimer;
 diff --git a/core/src/mindustry/world/blocks/defense/turrets/ItemTurret.java b/core/src/mindustry/world/blocks/defense/turrets/ItemTurret.java
-index 6574e2889bda82ae9efaf935dbdacdcfba4670cd..cfe1c63ba25d20ebc875153940d74269e31a64a5 100644
+index 2b560245fa9b3427170ebc046714c1db2ce737ee..6f1931ef6ef6d461b0d14a6d424e6a50a35d0924 100644
 --- a/core/src/mindustry/world/blocks/defense/turrets/ItemTurret.java
 +++ b/core/src/mindustry/world/blocks/defense/turrets/ItemTurret.java
 @@ -17,6 +17,7 @@ import mindustry.type.*;
@@ -231,7 +231,7 @@ index 6574e2889bda82ae9efaf935dbdacdcfba4670cd..cfe1c63ba25d20ebc875153940d74269
          );
      }
 diff --git a/core/src/mindustry/world/blocks/defense/turrets/ReloadTurret.java b/core/src/mindustry/world/blocks/defense/turrets/ReloadTurret.java
-index 6b5721987bc27225b574c857abd1b93726138cc9..459ccab8c40424b597b3215aac9699ea09fe1fc7 100644
+index 4ca81e9d207911d98c105acf14a75463bc0a9207..fad9b5eed6fe9b641d1b8802a7111af648582c47 100644
 --- a/core/src/mindustry/world/blocks/defense/turrets/ReloadTurret.java
 +++ b/core/src/mindustry/world/blocks/defense/turrets/ReloadTurret.java
 @@ -1,6 +1,10 @@
@@ -245,10 +245,13 @@ index 6b5721987bc27225b574c857abd1b93726138cc9..459ccab8c40424b597b3215aac9699ea
  import mindustry.world.consumers.*;
  import mindustry.world.meta.*;
  
-@@ -49,5 +53,14 @@ public class ReloadTurret extends BaseTurret{
-         protected boolean canReload(){
-             return reloadCounter < reload;
+@@ -45,5 +49,16 @@ public class ReloadTurret extends BaseTurret{
+         protected float baseReloadSpeed(){
+             return efficiency;
          }
++        protected boolean canReload(){
++            return reloadCounter < reload;
++        }
 +
 +        @Override
 +        public void displayBars(Table bars){
@@ -257,11 +260,10 @@ index 6b5721987bc27225b574c857abd1b93726138cc9..459ccab8c40424b597b3215aac9699ea
 +            bars.add(new Bar(() -> Core.bundle.format("bar.reloadDetail", (int)(reloadCounter * 100 / reload)), () -> Pal.ammo, () -> reloadCounter / reload));
 +            bars.row();
 +        }
-+
      }
  }
 diff --git a/core/src/mindustry/world/blocks/defense/turrets/Turret.java b/core/src/mindustry/world/blocks/defense/turrets/Turret.java
-index 20b5b76843b0670c3ec695f5a78320beaa5ee095..23cd7de6da67c3066ed36e2ffb0166f60fab4609 100644
+index af98c295d01ce4222331ab8ace5c48e4ba20a4ea..74dbd7598312a8252ceafbed63699681832dde4a 100644
 --- a/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 +++ b/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 @@ -7,6 +7,7 @@ import arc.graphics.*;
@@ -272,7 +274,7 @@ index 20b5b76843b0670c3ec695f5a78320beaa5ee095..23cd7de6da67c3066ed36e2ffb0166f6
  import arc.struct.*;
  import arc.util.*;
  import arc.util.io.*;
-@@ -854,6 +855,14 @@ public class Turret extends ReloadTurret{
+@@ -869,6 +870,14 @@ public class Turret extends ReloadTurret{
              rotation = oldRot;
              reloadCounter = oldReload;
          }
@@ -288,10 +290,10 @@ index 20b5b76843b0670c3ec695f5a78320beaa5ee095..23cd7de6da67c3066ed36e2ffb0166f6
  
      public static class BulletEntry{
 diff --git a/core/src/mindustry/world/blocks/heat/HeatConductor.java b/core/src/mindustry/world/blocks/heat/HeatConductor.java
-index 8ca9446de3177bbd18cf08c1911ed72b09bec532..1db74176ac71b528c0ec5fa8b83b87f38b89755b 100644
+index 0240720fc4a8154b20228abf051751d0e30cf63a..d0b5cad4745d3df2b231ca5090460e81ee5abb5c 100644
 --- a/core/src/mindustry/world/blocks/heat/HeatConductor.java
 +++ b/core/src/mindustry/world/blocks/heat/HeatConductor.java
-@@ -11,6 +11,7 @@ import mindustry.graphics.*;
+@@ -12,6 +12,7 @@ import mindustry.logic.*;
  import mindustry.ui.*;
  import mindustry.world.*;
  import mindustry.world.draw.*;
@@ -299,7 +301,7 @@ index 8ca9446de3177bbd18cf08c1911ed72b09bec532..1db74176ac71b528c0ec5fa8b83b87f3
  
  public class HeatConductor extends Block{
      public float visualMaxHeat = 15f;
-@@ -28,8 +29,7 @@ public class HeatConductor extends Block{
+@@ -30,8 +31,7 @@ public class HeatConductor extends Block{
      public void setBars(){
          super.setBars();
  
@@ -310,7 +312,7 @@ index 8ca9446de3177bbd18cf08c1911ed72b09bec532..1db74176ac71b528c0ec5fa8b83b87f3
  
      @Override
 diff --git a/core/src/mindustry/world/blocks/heat/HeatProducer.java b/core/src/mindustry/world/blocks/heat/HeatProducer.java
-index e07cc083a4c25fa68dd0eb249464ff9909c6e27d..67e932b885b55c3c6519e140a07cbafa2f6ab743 100644
+index fd2058c6e53cc8a001f8ef6a57e8d90554d20fce..a11aadfc8c0665a52e637dce7340348667640722 100644
 --- a/core/src/mindustry/world/blocks/heat/HeatProducer.java
 +++ b/core/src/mindustry/world/blocks/heat/HeatProducer.java
 @@ -1,5 +1,6 @@
@@ -320,7 +322,7 @@ index e07cc083a4c25fa68dd0eb249464ff9909c6e27d..67e932b885b55c3c6519e140a07cbafa
  import arc.math.*;
  import arc.struct.*;
  import arc.util.io.*;
-@@ -8,6 +9,7 @@ import mindustry.ui.*;
+@@ -9,6 +10,7 @@ import mindustry.ui.*;
  import mindustry.world.blocks.production.*;
  import mindustry.world.draw.*;
  import mindustry.world.meta.*;
@@ -328,7 +330,7 @@ index e07cc083a4c25fa68dd0eb249464ff9909c6e27d..67e932b885b55c3c6519e140a07cbafa
  
  public class HeatProducer extends GenericCrafter{
      public float heatOutput = 10f;
-@@ -36,7 +38,7 @@ public class HeatProducer extends GenericCrafter{
+@@ -37,7 +39,7 @@ public class HeatProducer extends GenericCrafter{
      public void setBars(){
          super.setBars();
  
@@ -338,14 +340,18 @@ index e07cc083a4c25fa68dd0eb249464ff9909c6e27d..67e932b885b55c3c6519e140a07cbafa
  
      public class HeatProducerBuild extends GenericCrafterBuild implements HeatBlock{
 diff --git a/core/src/mindustry/world/blocks/payloads/BlockProducer.java b/core/src/mindustry/world/blocks/payloads/BlockProducer.java
-index 21136e906b109c89fb5416d59e86e3ca8b84b3d2..5ee91abb0f443152687c4aa6342b347138a76c87 100644
+index e93832a4b46015c60a3a7022f28db173ce349f18..0c02e8966aeb0d5d03d5485af8006ec697fa0f81 100644
 --- a/core/src/mindustry/world/blocks/payloads/BlockProducer.java
 +++ b/core/src/mindustry/world/blocks/payloads/BlockProducer.java
-@@ -71,7 +71,10 @@ public abstract class BlockProducer extends PayloadBlock{
+@@ -72,11 +72,10 @@ public abstract class BlockProducer extends PayloadBlock{
      public void setBars(){
          super.setBars();
  
--        addBar("progress", (BlockProducerBuild entity) -> new Bar("bar.progress", Pal.ammo, () -> entity.recipe() == null ? 0f : (entity.progress / entity.recipe().buildTime)));
+-        addBar("progress", (BlockProducerBuild e) -> new Bar(
+-            () -> Core.bundle.format("bar.progress", Strings.autoFixed(e.fraction() * 100f, 0)),
+-            () -> Pal.ammo,
+-            e::fraction
+-        ));
 +        addBar("progress", (BlockProducerBuild entity) ->
 +                new Bar(() -> entity.recipe() == null ? (Iconc.crafting + "") : (Iconc.crafting + " " + Strings.fixed((entity.progress / entity.recipe().buildTime) * 100f, 0)  + " %"),
 +                        () -> Pal.ammo, () -> entity.recipe() == null ? 0f : (entity.progress / entity.recipe().buildTime))
@@ -354,14 +360,18 @@ index 21136e906b109c89fb5416d59e86e3ca8b84b3d2..5ee91abb0f443152687c4aa6342b3471
  
      public abstract class BlockProducerBuild extends PayloadBlockBuild<BuildPayload>{
 diff --git a/core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java b/core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java
-index 8b151af5dcdcab792b903a02b2012e7191209140..fe80ce93eb9291cdcb7ca2d43f34ed193bd2a60f 100644
+index a5e7f4300691296cb863cd42bf6f1b6eec8fd007..1c6d423f3165fca0b5aae45b41423b5040df6ff2 100644
 --- a/core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java
 +++ b/core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java
-@@ -45,7 +45,9 @@ public class PayloadDeconstructor extends PayloadBlock{
+@@ -49,11 +49,9 @@ public class PayloadDeconstructor extends PayloadBlock{
      public void setBars(){
          super.setBars();
  
--        addBar("progress", (PayloadDeconstructorBuild e) -> new Bar("bar.progress", Pal.ammo, () -> e.progress));
+-        addBar("progress", (PayloadDeconstructorBuild e) -> new Bar(
+-            () -> Core.bundle.format("bar.progress", Strings.autoFixed(e.progress * 100f, 0)),
+-            () -> Pal.ammo,
+-            () -> e.progress
+-        ));
 +        addBar("progress", (PayloadDeconstructorBuild e) ->
 +                new Bar(() -> Iconc.crafting + " " + Strings.fixed(e.progress * 100f, 0)  + " %",
 +                        () -> Pal.ammo, () -> e.progress));
@@ -369,11 +379,11 @@ index 8b151af5dcdcab792b903a02b2012e7191209140..fe80ce93eb9291cdcb7ca2d43f34ed19
  
      public class PayloadDeconstructorBuild extends PayloadBlockBuild<Payload>{
 diff --git a/core/src/mindustry/world/blocks/power/ImpactReactor.java b/core/src/mindustry/world/blocks/power/ImpactReactor.java
-index 0e438489051997426fb151f74ef5ae562ab4d3c4..d4c21e6ab8cea1783d92454497a0742c5a20e05d 100644
+index 03783a7e7f12585a17484c17c89ffe234f75bbe1..b58706e4994197d7c4853734111cc43df024e7a7 100644
 --- a/core/src/mindustry/world/blocks/power/ImpactReactor.java
 +++ b/core/src/mindustry/world/blocks/power/ImpactReactor.java
-@@ -54,11 +54,20 @@ public class ImpactReactor extends PowerGenerator{
-     public void setBars(){
+@@ -55,11 +55,20 @@ public class ImpactReactor extends PowerGenerator{
+         stats.timePeriod = itemDuration;
          super.setBars();
  
 -        addBar("power", (GeneratorBuild entity) -> new Bar(() ->
@@ -399,10 +409,10 @@ index 0e438489051997426fb151f74ef5ae562ab4d3c4..d4c21e6ab8cea1783d92454497a0742c
  
      @Override
 diff --git a/core/src/mindustry/world/blocks/power/PowerGenerator.java b/core/src/mindustry/world/blocks/power/PowerGenerator.java
-index 9b0ef63732d2cd574bf37f9f0a5fd0f3af378fd9..4c1065a12000cc5f9f4bb5a9fedda45878b6caa2 100644
+index d51b499ada81b87f856860fa837d3fb835ce3b31..54de9855471f9025694affbd5c512d048498f434 100644
 --- a/core/src/mindustry/world/blocks/power/PowerGenerator.java
 +++ b/core/src/mindustry/world/blocks/power/PowerGenerator.java
-@@ -73,8 +73,7 @@ public class PowerGenerator extends PowerDistributor{
+@@ -88,8 +88,7 @@ public class PowerGenerator extends PowerDistributor{
  
          if(hasPower && outputsPower){
              addBar("power", (GeneratorBuild entity) -> new Bar(() ->
@@ -413,7 +423,7 @@ index 9b0ef63732d2cd574bf37f9f0a5fd0f3af378fd9..4c1065a12000cc5f9f4bb5a9fedda458
              () -> entity.productionEfficiency));
          }
 diff --git a/core/src/mindustry/world/blocks/production/BeamDrill.java b/core/src/mindustry/world/blocks/production/BeamDrill.java
-index 49943748924854de498c416daacb819f26227578..bb51ed0bf3c0a3e5bd06ad4e40662c509d7fad63 100644
+index 7d571d071abaa9e263a33dff128d118822d738a1..839b23a763a157631db88137c2fc59e54e112abd 100644
 --- a/core/src/mindustry/world/blocks/production/BeamDrill.java
 +++ b/core/src/mindustry/world/blocks/production/BeamDrill.java
 @@ -91,7 +91,7 @@ public class BeamDrill extends Block{
@@ -426,7 +436,7 @@ index 49943748924854de498c416daacb819f26227578..bb51ed0bf3c0a3e5bd06ad4e40662c50
  
      @Override
 diff --git a/core/src/mindustry/world/blocks/production/GenericCrafter.java b/core/src/mindustry/world/blocks/production/GenericCrafter.java
-index 0fc1ef457bc960c9a2bd7dcebb3268ff932db3a3..0cbb46e54825ef7089812682fe529ec97b87d28c 100644
+index 1f73d69156893b800d9af6741573c3fd1731e3d3..ff5ae9b3c0e855017330eb8fcb1cd4efdc73ad9e 100644
 --- a/core/src/mindustry/world/blocks/production/GenericCrafter.java
 +++ b/core/src/mindustry/world/blocks/production/GenericCrafter.java
 @@ -1,5 +1,6 @@
@@ -436,7 +446,7 @@ index 0fc1ef457bc960c9a2bd7dcebb3268ff932db3a3..0cbb46e54825ef7089812682fe529ec9
  import arc.graphics.g2d.*;
  import arc.math.*;
  import arc.math.geom.*;
-@@ -13,10 +14,13 @@ import mindustry.gen.*;
+@@ -14,10 +15,13 @@ import mindustry.gen.*;
  import mindustry.logic.*;
  import mindustry.mod.*;
  import mindustry.type.*;
@@ -450,7 +460,7 @@ index 0fc1ef457bc960c9a2bd7dcebb3268ff932db3a3..0cbb46e54825ef7089812682fe529ec9
  
  import static mindustry.Vars.*;
  
-@@ -369,5 +373,15 @@ public class GenericCrafter extends Block{
+@@ -389,5 +393,15 @@ public class GenericCrafter extends Block{
              warmup = read.f();
              if(legacyReadWarmup) read.f();
          }
@@ -467,10 +477,10 @@ index 0fc1ef457bc960c9a2bd7dcebb3268ff932db3a3..0cbb46e54825ef7089812682fe529ec9
      }
  }
 diff --git a/core/src/mindustry/world/blocks/production/HeatCrafter.java b/core/src/mindustry/world/blocks/production/HeatCrafter.java
-index 7cc1ee3d5ca050b9867653a4c890af8ddd59caf9..f6633e8fecc928e665b0d58b48f1886e63ff4ab6 100644
+index bf168f35b97fe32e70009721921a5e843abdf779..e37b18f0c2780ca2cf0568a399892ecf012917e4 100644
 --- a/core/src/mindustry/world/blocks/production/HeatCrafter.java
 +++ b/core/src/mindustry/world/blocks/production/HeatCrafter.java
-@@ -6,6 +6,7 @@ import mindustry.graphics.*;
+@@ -7,6 +7,7 @@ import mindustry.logic.*;
  import mindustry.ui.*;
  import mindustry.world.blocks.heat.*;
  import mindustry.world.meta.*;
@@ -478,7 +488,7 @@ index 7cc1ee3d5ca050b9867653a4c890af8ddd59caf9..f6633e8fecc928e665b0d58b48f1886e
  
  /** A crafter that requires contact from heater blocks to craft. */
  public class HeatCrafter extends GenericCrafter{
-@@ -25,8 +26,8 @@ public class HeatCrafter extends GenericCrafter{
+@@ -26,8 +27,8 @@ public class HeatCrafter extends GenericCrafter{
          super.setBars();
  
          addBar("heat", (HeatCrafterBuild entity) ->
@@ -503,7 +513,7 @@ index 9ae3c98364c860ed47d03592f9d660d1af1b753c..227ae98dc7025d416d82f45f539406a0
  
      @Override
 diff --git a/core/src/mindustry/world/blocks/sandbox/LiquidSource.java b/core/src/mindustry/world/blocks/sandbox/LiquidSource.java
-index 224539af1ec0a6c643959a6950fa096d783160ea..a211f5046439079a487a3b7a8a3562450c9b1ca6 100644
+index fe2998d05ff54ea7fa3adea70612f5dc6d44dac7..2a05d506c6e5bfb3b35568b8a8be77286382e9e6 100644
 --- a/core/src/mindustry/world/blocks/sandbox/LiquidSource.java
 +++ b/core/src/mindustry/world/blocks/sandbox/LiquidSource.java
 @@ -38,13 +38,6 @@ public class LiquidSource extends Block{
@@ -521,14 +531,19 @@ index 224539af1ec0a6c643959a6950fa096d783160ea..a211f5046439079a487a3b7a8a356245
      public void drawPlanConfig(BuildPlan plan, Eachable<BuildPlan> list){
          drawPlanConfigCenter(plan, plan.config, "center", true);
 diff --git a/core/src/mindustry/world/blocks/units/Reconstructor.java b/core/src/mindustry/world/blocks/units/Reconstructor.java
-index 0252c2bdae34789d01836fd67477219f074ccdf2..407c9de465a5c4fc1a991139c0b2034ce0078ab8 100644
+index e4112dc3d4ea8f049cac352407d380f15d3f97e8..23391501e20e8cf94e55a56a2e9a120225ba014c 100644
 --- a/core/src/mindustry/world/blocks/units/Reconstructor.java
 +++ b/core/src/mindustry/world/blocks/units/Reconstructor.java
-@@ -66,7 +66,11 @@ public class Reconstructor extends UnitBlock{
+@@ -69,12 +69,11 @@ public class Reconstructor extends UnitBlock{
      public void setBars(){
          super.setBars();
  
--        addBar("progress", (ReconstructorBuild entity) -> new Bar("bar.progress", Pal.ammo, entity::fraction));
+-        addBar("progress", (ReconstructorBuild e) -> new Bar(
+-            () -> Core.bundle.format("bar.progress", Strings.autoFixed(e.fraction() * 100f, 0)),
+-            () -> Pal.ammo,
+-            e::fraction
+-        ));
+-
 +        addBar("progress",
 +            (ReconstructorBuild e) -> new Bar(() ->
 +                    Iconc.units + " " + Strings.fixed(e.progress * 100f / constructTime, 0) + "%" + " | " +
@@ -538,32 +553,37 @@ index 0252c2bdae34789d01836fd67477219f074ccdf2..407c9de465a5c4fc1a991139c0b2034c
          new Bar(
              () -> e.unit() == null ? "[lightgray]" + Iconc.cancel :
 diff --git a/core/src/mindustry/world/blocks/units/UnitAssembler.java b/core/src/mindustry/world/blocks/units/UnitAssembler.java
-index 56a41979ebc8bbca1d83a1523c2513a08539c1d8..bee8b8449496107ee510e59eb7f87ff975a795a6 100644
+index 1e7b517766f92784116fea428a590b030f127ebb..ca67494edd76f25b6b61b6cdfb150be55c3f2864 100644
 --- a/core/src/mindustry/world/blocks/units/UnitAssembler.java
 +++ b/core/src/mindustry/world/blocks/units/UnitAssembler.java
-@@ -123,6 +123,10 @@ public class UnitAssembler extends PayloadBlock{
+@@ -125,10 +125,9 @@ public class UnitAssembler extends PayloadBlock{
+             removeBar("liquid");
          }
  
-         addBar("progress", (UnitAssemblerBuild e) -> new Bar("bar.progress", Pal.ammo, () -> e.progress));
-+        addBar("progress", (UnitAssembler.UnitAssemblerBuild e) -> new Bar(() ->
-+                Iconc.units + " " + (int)(e.progress * 100) + "%" + " | " +Strings.fixed((e.plan().time * (1-e.progress))/(60f * Vars.state.rules.unitBuildSpeed(e.team) * e.timeScale()),0) +  " s",
+-        addBar("progress", (UnitAssemblerBuild e) -> new Bar(
+-            () -> Core.bundle.format("bar.progress", Strings.autoFixed(e.progress * 100f, 0)),
+-            () -> Pal.ammo,
+-            () -> e.progress
++        addBar("progress", (UnitAssemblerBuild e) -> new Bar(() ->
++                Iconc.units + " " + (int)(e.progress * 100) + "%" + " | " + Strings.fixed((e.plan().time * (1-e.progress))/(60f * Vars.state.rules.unitBuildSpeed(e.team) * e.timeScale()),0) +  " s",
 +                () -> Pal.ammo, () -> e.progress
-+        ));
+         ));
  
          addBar("units", (UnitAssemblerBuild e) ->
-             new Bar(() ->
 diff --git a/core/src/mindustry/world/blocks/units/UnitFactory.java b/core/src/mindustry/world/blocks/units/UnitFactory.java
-index 8f461e3874d89c6743ecb30960d83f75eebaa451..c4b80b694fa428679349df9a503522a4c2cbe3e3 100644
+index a2dd96845f2e86bc20b5e56066b4127b10295f0c..ed076fd6897816bf297839c825ffb1c5efa25fdd 100644
 --- a/core/src/mindustry/world/blocks/units/UnitFactory.java
 +++ b/core/src/mindustry/world/blocks/units/UnitFactory.java
-@@ -110,7 +110,9 @@ public class UnitFactory extends UnitBlock{
+@@ -118,10 +118,8 @@ public class UnitFactory extends UnitBlock{
      @Override
      public void setBars(){
          super.setBars();
--        addBar("progress", (UnitFactoryBuild e) -> new Bar("bar.progress", Pal.ammo, e::fraction));
+-        addBar("progress", (UnitFactoryBuild e) -> new Bar(
+-            () -> Core.bundle.format("bar.progress", Strings.autoFixed(e.fraction() * 100f, 0)),
+-            () -> Pal.ammo,
+-            e::fraction
 +        addBar("progress", (UnitFactoryBuild e) -> new Bar(() -> e.currentPlan == -1 ? Iconc.units + "[red] " + Iconc.cancel :
 +        (Iconc.units + " " + Strings.fixed(e.progress * 100f / plans.get(e.currentPlan).time, 0) + "% | " + Strings.fixed((plans.get(e.currentPlan).time - e.progress) / (60f * Vars.state.rules.unitBuildSpeed(e.team) * e.timeScale()), 0) + " s"), () -> Pal.ammo, e::fraction
-+        ));
+         ));
  
          addBar("units", (UnitFactoryBuild e) ->
-         new Bar(

@@ -14,6 +14,7 @@ import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.ui.*;
+import mindustryX.features.GithubAcceleration;
 import mindustryX.features.ui.CommitsTable.CommitData.*;
 
 import java.text.*;
@@ -64,19 +65,14 @@ public class CommitsTable extends Table{
         commitsTable.clearChildren();
         commitsTable.add(new FLabel("@alphaLoading")).style(Styles.outlineLabel).expand().center();
 
-        HttpRequest request = Http.get(Vars.ghApi + "/repos/" + repo + "/commits");
-        request.header("Accept", "application/vnd.github+json");
-        request.header("User-Agent", "MindustryX");
-
-        request.error(e -> Core.app.post(() -> {
-            Log.err("Failed to load commits: ", e);
-            commitsTable.clearChildren();
-            commitsTable.add(new FLabel("@alphaLoadFailed")).style(Styles.outlineLabel).expand().center().row();
-            commitsTable.add(e.toString()).style(Styles.outlineLabel).fillX().center().row();
-        }));
-        request.submit(resp -> {
-            String result = resp.getResultAsString();
-            Seq<CommitData> data = new Json().fromJson(Seq.class, CommitData.class, result);
+        GithubAcceleration.get(Vars.ghApi + "/repos/" + repo + "/commits",
+        req -> {
+            req.header("Accept", "application/vnd.github+json");
+            req.header("User-Agent", "MindustryX");
+        },
+        resp -> {
+            String body = resp.getResultAsString();
+            Seq<CommitData> data = new Json().fromJson(Seq.class, CommitData.class, body);
             Core.app.post(() -> {
                 if(data == null){
                     commitsTable.clearChildren();
@@ -91,7 +87,13 @@ public class CommitsTable extends Table{
 
                 rebuildCommitsTable();
             });
-        });
+        },
+        e -> Core.app.post(() -> {
+            Log.err("Failed to load commits: ", e);
+            commitsTable.clearChildren();
+            commitsTable.add(new FLabel("@alphaLoadFailed")).style(Styles.outlineLabel).expand().center().row();
+            commitsTable.add(e.toString()).style(Styles.outlineLabel).fillX().center().row();
+        }));
     }
 
     private void rebuildCommitsTable(){
@@ -144,8 +146,9 @@ public class CommitsTable extends Table{
 
             left.table(bottom -> {
                 bottom.defaults().left();
-                bottom.image(author != null ? getAvatar(author.login, author.avatar_url) : NOT_FOUND).pad(8f).size(Vars.iconMed);
-                bottom.add(author != null ? author.login : "???").style(Styles.outlineLabel).color(Pal.lightishGray).padLeft(4f);
+                String login = author == null ? null : author.login;
+                bottom.image(getAvatar(login, author.avatar_url)).pad(8f).size(Vars.iconMed);
+                bottom.add(login == null ? "???" : login).style(Styles.outlineLabel).color(Pal.lightishGray).padLeft(4f);
             });
         });
 
@@ -158,10 +161,11 @@ public class CommitsTable extends Table{
     }
 
     private static TextureRegion getAvatar(String login, String url){
+        if(login == null || url == null) return NOT_FOUND;
         TextureRegion region = AVATAR_CACHE.get(login, TextureRegion::new);
         if(region.texture == null){
             region.set(NOT_FOUND);
-            Http.get(url, res -> {
+            GithubAcceleration.get(url, null, res -> {
                 Pixmap pix = new Pixmap(res.getResult());
                 Core.app.post(() -> {
                     try{

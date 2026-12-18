@@ -12,17 +12,17 @@ patchArc改写成transform
 way-zer <himc.wicp@gmail.com> on 2024/4/27 at 18:57
 ---
  build.gradle          | 6 ------
- core/build.gradle.kts | 4 ++++
+ core/build.gradle.kts | 6 +++++-
  gradle.properties     | 2 +-
  server/build.gradle   | 2 ++
  settings.gradle       | 2 ++
- 5 files changed, 9 insertions(+), 7 deletions(-)
+ 5 files changed, 10 insertions(+), 8 deletions(-)
 
 diff --git a/build.gradle b/build.gradle
-index 73431d8e757ff19a19b37f8a8d8e4446e98f6e5d..71619509254c843cdf8a0fe8d2c0d2271a2125af 100644
+index 826a2a3a888189e95d828984ee678c10ef0fd727..dba2fb496c76793b785e8ff98a2a7b0a16692be9 100644
 --- a/build.gradle
 +++ b/build.gradle
-@@ -205,12 +205,6 @@ project(":core"){
+@@ -230,12 +230,6 @@ project(":core"){
          destinationDir = layout.buildDirectory.dir("javadoc").get().asFile
      }
  
@@ -36,7 +36,7 @@ index 73431d8e757ff19a19b37f8a8d8e4446e98f6e5d..71619509254c843cdf8a0fe8d2c0d227
      jar{
          exclude("mindustry/entities/comp/**")
 diff --git a/core/build.gradle.kts b/core/build.gradle.kts
-index 712c4750377c079ec77bfea24bd889db58090b98..e1904111c3ca730e830b5c1bac3c1d5cacc6b3d1 100644
+index 18556f89b7a170f23e8c73192443dfe61a7fb9aa..02d4ae1bda4f2c6836f5147a628119235d04b7bc 100644
 --- a/core/build.gradle.kts
 +++ b/core/build.gradle.kts
 @@ -1,10 +1,12 @@
@@ -56,14 +56,15 @@ index 712c4750377c079ec77bfea24bd889db58090b98..e1904111c3ca730e830b5c1bac3c1d5c
  tasks {
      withType<KotlinCompile>().configureEach {
          compilerOptions {
+-            jvmTarget.set(JvmTarget.JVM_1_8)
 +            languageVersion.set(KotlinVersion.KOTLIN_2_1)
-             jvmTarget.set(JvmTarget.JVM_1_8)
++            jvmTarget.set(JvmTarget.JVM_17)
 +            freeCompilerArgs.add("-Xname-based-destructuring=complete")
          }
      }
  
 diff --git a/gradle.properties b/gradle.properties
-index 2be2d152326a1923d5d3e439e39735fbe15ecce1..f57fa292f8bb188ca19c296b67c6d388b41c7994 100644
+index e7d1456ea4268875c66737c97db1cf58949ed37f..6e76c6191e778fda93ef9669f02ff20c4c624d2c 100644
 --- a/gradle.properties
 +++ b/gradle.properties
 @@ -18,7 +18,7 @@ kapt.use.worker.api=true
@@ -89,7 +90,7 @@ index 7c1293746b6329d9904f237b94b1466869f9c47c..6085c24c1882c38982af03174166fa7c
  
      manifest{
 diff --git a/settings.gradle b/settings.gradle
-index e688b9a8ea87e6ac6e6899c0a2807fba38ff18be..1c8ab04d2d3469220b45117ec2684979a317a92f 100644
+index ac8c7b7e987dba629f2dad6c16ccaf309a8e598c..96e1b795b0fe2fbe19c978fb435c69be41104878 100644
 --- a/settings.gradle
 +++ b/settings.gradle
 @@ -9,6 +9,8 @@ if(JavaVersion.current().ordinal() < JavaVersion.VERSION_17.ordinal()){
